@@ -5,5 +5,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "motion": "^12.40.0",
+    "tailwind-merge": "^3.6.0"
   }
 }

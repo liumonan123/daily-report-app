@@ -1,8 +1,7 @@
-// ============================================
-// 日报与周报管理工具 v1.1
+﻿// ============================================
+// 日报与周报管理工具v1.1
 // 前端交互逻辑
 // ============================================
-
 // ===== 工具函数 =====
 function formatDate(d) {
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -27,12 +26,12 @@ function getWeekEnd(m) { const e = new Date(m); e.setDate(e.getDate() + 5); retu
 
 function weekLabel(m) {
   const s = m, e = getWeekEnd(m);
-  return s.getFullYear()+'年第'+getWeekNumber(s)+'周 ('+(s.getMonth()+1)+'.'+s.getDate()+'-'+(e.getMonth()+1)+'.'+e.getDate()+')';
+  return s.getFullYear()+'年第'+getWeekNumber(s)+'周（'+(s.getMonth()+1)+'.'+s.getDate()+'-'+(e.getMonth()+1)+'.'+e.getDate()+')';
 }
 function getWeekNumber(d) { const s = new Date(d.getFullYear(),0,1); return Math.ceil(((d-s)/86400000 + s.getDay() + 1) / 7); }
 
 function statusClass(st) {
-  const m = { '已完成':'status-completed','开展中':'status-progress','部分完成':'status-partial','未完成':'status-incomplete','暂停':'status-paused','取消':'status-cancelled','不处理':'status-cancelled' };
+    const m = { '已完成':'status-completed','开展中':'status-progress','部分完成':'status-partial','未完成':'status-incomplete','暂停':'status-paused','取消':'status-cancelled','不处理':'status-cancelled' };
   return m[st]||'status-default';
 }
 
@@ -41,8 +40,7 @@ async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
   return res.json();
 }
-
-// ===== Tab 切换（1秒滑入滑出） =====
+ // ===== Tab 切换（秒滑入滑出） =====
 var tabOrder = ['entry','daily','weekly','text','settings'];
 var tabSwitching = false;
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -56,7 +54,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     tabSwitching = true;
 
     // 计算滑出方向（向前还是向后）
-    var oldIdx = -1;
+var oldIdx = -1;
     if (oldView) {
       var oldTab = oldView.id.replace('view-', '');
       oldIdx = tabOrder.indexOf(oldTab);
@@ -64,12 +62,12 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     var newIdx = tabOrder.indexOf(tabName);
     var forward = newIdx > oldIdx;
 
-    // 1) 更新标签按钮状态
-    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    // 1)
+document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
     btn.classList.add('active');
 
     // 2) 旧界面滑出（向前滑左，向后滑右）
-    if (oldView) {
+if (oldView) {
       oldView.classList.remove('tab-slide-in-right', 'tab-slide-in-left');
       if (forward) {
         oldView.classList.add('tab-slide-out-left');
@@ -77,15 +75,15 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
         oldView.classList.add('tab-slide-out-right');
       }
 
-      // 从日报填写切走时，今日记录立即隐藏
-      if (oldView.id === 'view-entry') {
+      //
+if (oldView.id === 'view-entry') {
         var tc = document.getElementById('todayRecordCard');
         if (tc) tc.style.display = 'none';
       }
     }
 
-    // 3) 1 秒后隐藏旧界面，新界面滑入
-    setTimeout(function() {
+    //
+setTimeout(function() {
       if (oldView) {
         oldView.style.display = 'none';
         oldView.classList.remove('active', 'tab-slide-out-left', 'tab-slide-out-right');
@@ -100,7 +98,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
       }
 
       // 4) 加载新界面的数据
-      if (tabName === 'daily') renderDailySummary();
+if (tabName === 'daily') renderDailySummary();
       else if (tabName === 'weekly') renderWeeklySummary();
       else if (tabName === 'text') renderTextReport();
       else if (tabName === 'entry') { loadEntryRecords(); loadProjects(); loadCategories();
@@ -108,7 +106,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
         if (tc) tc.style.display = ''; }
 
       // 5) 1 秒后清除滑入 class
-      setTimeout(function() {
+setTimeout(function() {
         newView.classList.remove('tab-slide-in-right', 'tab-slide-in-left');
         tabSwitching = false;
       }, 1000);
@@ -160,8 +158,8 @@ document.getElementById('btnAddCategory').addEventListener('click', async () => 
     const d = await api('/api/categories', { method:'POST', body: JSON.stringify({ category: cat }) });
     if (d.success) {
       await loadCategories();
-      // 重新设置输入值
-      inp.value = cat;
+      // 重新设置输入�?
+inp.value = cat;
     }
   } catch(e) { console.log(e); }
 });
@@ -203,7 +201,7 @@ async function loadEntryRecords() {
     const list = document.getElementById('entryRecordList');
     document.getElementById('entryCount').textContent = d.records.length + ' 条记录';
     if (d.records.length === 0) {
-      list.innerHTML = '<div class="empty-state"><div class="icon">??</div><p>暂无记录，在上方添加吧</p></div>';
+      list.innerHTML = '<div class="empty-state"><div class="icon">📌</div><p>暂无记录，在上方添加吧</p></div>';
       return;
     }
     list.innerHTML = d.records.map(r => {
@@ -239,11 +237,11 @@ document.getElementById('btnAddRecord').addEventListener('click', async () => {
   const note = document.getElementById('inputNote').value.trim();
   const summary = document.getElementById('inputSummary').value.trim();
 
-  if (!project) { alert('请输入工作项目'); return; }
-  if (!category) { alert('请输入工作分类'); return; }
-  if (!content) { alert('请输入工作内容'); return; }
-  if (calcHours(start, end) <= 0) { alert('请检查开始/结束时间'); return; }
-  if (!summary) { alert('请输入项目概括'); return; }
+  if (!project) { alert('Please enter project'); return; }
+  if (!category) { alert('Please enter category'); return; }
+  if (!content) { alert('Please enter content'); return; }
+  if (calcHours(start, end) <= 0) { alert('Please check time'); return; }
+  if (!summary) { alert('Please enter summary'); return; }
 
   try {
     await api('/api/records', { method:'POST', body: JSON.stringify({
@@ -256,15 +254,15 @@ document.getElementById('btnAddRecord').addEventListener('click', async () => {
     await loadEntryRecords();
     await loadProjects();
     await loadCategories();
-  } catch(e) { alert('添加失败'); }
+  } catch(e) { alert('Add failed'); }
 });
 
 async function deleteRecord(id) {
-  if (!confirm('确定删除？')) return;
+  if (!confirm('Confirm delete?')) return;
   try {
     await api('/api/records', { method:'DELETE', body: JSON.stringify({ id, date: entryDate }) });
     await loadEntryRecords();
-  } catch(e) { alert('删除失败'); }
+  } catch(e) { alert('Delete failed'); }
 }
 
 function editRecord(id) {
@@ -341,13 +339,13 @@ async function renderDailySummary(slideDir) {
           '<th class="col-content">工作内容</th>' +
         '</tr></thead><tbody>';
     d.summary.forEach((s, i) => {
-      const preview = (s.items && s.items[0]) ? s.items[0] : '';
+      const itemsHtml = (s.items && s.items.length > 0) ? s.items.map(item => escapeHtml(item)).join("<br>") : '';
       const statusHtml = s.statuses.map(st => '<span class="record-status ' + statusClass(st) + '">' + escapeHtml(st) + '</span> ').join('');
       html += '<tr style="animation-delay:' + (i * 0.04) + 's">' +
         '<td><strong>' + escapeHtml(s.category) + '</strong></td>' +
         '<td class="cell-hours">' + s.totalHours + 'h</td>' +
         '<td class="cell-status">' + statusHtml + '</td>' +
-        '<td class="cell-content">' + (preview ? escapeHtml(preview) : '') + '</td></tr>';
+        '<td class="cell-content">' + (itemsHtml ? itemsHtml : '') + '</td></tr>';
     });
     html += '</tbody></table>' +
       '<div class="daily-stats-total">' +
@@ -407,7 +405,7 @@ async function renderWeeklySummary(slideDir) {
       return;
     }
     let html = '<div class="summary-bar">' +
-      '<div class="summary-item"><div class="value">' + d.grandTotal + '</div><div class="label">周总用时 (h)</div></div>' +
+      '<div class="summary-item"><div class="value">' + d.grandTotal + '</div><div class="label">周总用时(h)</div></div>' +
       '<div class="summary-item"><div class="value">' + d.report.length + '</div><div class="label">工作分类数</div></div>' +
       '</div>';
     html += '<div style="overflow-x:auto"><table class="stats-table"><thead><tr><th>工作分类</th>';
@@ -440,7 +438,7 @@ async function renderWeeklySummary(slideDir) {
   } catch(e) { console.log(e); }
 }
 
-// ===== 初始化 =====
+// ===== 初始�?=====
 loadEntryRecords();
 loadProjects();
 loadCategories();
@@ -486,8 +484,8 @@ var cat=document.getElementById('inputCategory').value.trim();
 var ct=document.getElementById('inputContent').value.trim();
 var sts=document.getElementById('inputStatus').value;
 var nt=document.getElementById('inputNote').value.trim();
-if(!project){alert('请输入工作项目');return}
-if(!cat){alert('请输入工作分类');return}
+if(!project){alert('Please enter project');return}
+if(!cat){alert('Please enter category');return}
 if(!ct){alert('input ct');return}
 api('/api/records',{method:'PUT',body:JSON.stringify({id:eid,date:entryDate,startTime:st,endTime:et,project:project,category:cat,content:ct,status:sts,note:nt})}).then(function(){cancelEdit();loadEntryRecords();loadProjects();loadCategories();});
 }
@@ -509,11 +507,11 @@ document.getElementById('textNext').addEventListener('click',function(){textMond
 async function renderTextReport(){
 var start=formatDate(textMonday);var end=formatDate(getWeekEnd(textMonday));
 document.getElementById('textLabel').textContent=weekLabel(textMonday);
-try{var d=await api('/api/weekly-text?start='+start+'&end='+end);document.getElementById('textContent').value=d.text||'暂无记录';}catch(e){document.getElementById('textContent').value='加载失败';}
+try{var d=await api('/api/weekly-text?start='+start+'&end='+end);document.getElementById('textContent').value=d.text||'No records';}catch(e){document.getElementById('textContent').value='Load failed';}
 }
-document.getElementById('btnCopyText').addEventListener('click',function(){var ta=document.getElementById('textContent');ta.select();ta.setSelectionRange(0,99999);navigator.clipboard.writeText(ta.value);var btn=this;btn.textContent='已复制';setTimeout(function(){btn.textContent='复制';},2000);});
+document.getElementById('btnCopyText').addEventListener('click',function(){var ta=document.getElementById('textContent');ta.select();ta.setSelectionRange(0,99999);navigator.clipboard.writeText(ta.value);var btn=this;btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy';},2000);});
 
 // Summary fix for edit
 var _pe=populateEdit;
-populateEdit=async function(id){_pe(id);try{var d=await api('/api/records?date='+entryDate);var rec=d.records.find(function(r){return r.id===id;});if(rec){document.getElementById('inputSummary').value=rec.summary||'';document.getElementById('inputStatus').value=rec.status||'已完成';document.getElementById('inputNote').value=rec.note||'';}}catch(e){}};
-updateRecord=function(){var st=document.getElementById('inputStart').value;var et=document.getElementById('inputEnd').value;var pj=document.getElementById('inputProject').value.trim();var cat=document.getElementById('inputCategory').value.trim();var ct=document.getElementById('inputContent').value.trim();var sts=document.getElementById('inputStatus').value;var nt=document.getElementById('inputNote').value.trim();var sum=document.getElementById('inputSummary').value.trim();if(!pj){alert('请输入工作项目');return}if(!cat){alert('请输入工作分类');return}if(!ct){alert('请输入工作内容');return}if(!sum){alert('请输入项目概括');return}api('/api/records',{method:'PUT',body:JSON.stringify({id:eid,date:entryDate,startTime:st,endTime:et,project:pj,category:cat,content:ct,status:sts,note:nt,summary:sum})}).then(function(){cancelEdit();loadEntryRecords();loadProjects();loadCategories();});};
+populateEdit=async function(id){_pe(id);try{var d=await api('/api/records?date='+entryDate);var rec=d.records.find(function(r){return r.id===id;});if(rec){document.getElementById('inputSummary').value=rec.summary||'';document.getElementById('inputStatus').value=rec.status||'Completed';document.getElementById('inputNote').value=rec.note||'';}}catch(e){}};
+updateRecord=function(){var st=document.getElementById('inputStart').value;var et=document.getElementById('inputEnd').value;var pj=document.getElementById('inputProject').value.trim();var cat=document.getElementById('inputCategory').value.trim();var ct=document.getElementById('inputContent').value.trim();var sts=document.getElementById('inputStatus').value;var nt=document.getElementById('inputNote').value.trim();var sum=document.getElementById('inputSummary').value.trim();if(!pj){alert('Please enter project');return}if(!cat){alert('Please enter category');return}if(!ct){alert('Please enter content');return}if(!sum){alert('Please enter summary');return}api('/api/records',{method:'PUT',body:JSON.stringify({id:eid,date:entryDate,startTime:st,endTime:et,project:pj,category:cat,content:ct,status:sts,note:nt,summary:sum})}).then(function(){cancelEdit();loadEntryRecords();loadProjects();loadCategories();});};
