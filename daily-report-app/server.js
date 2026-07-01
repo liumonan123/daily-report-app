@@ -1,8 +1,9 @@
-﻿﻿const http = require('http');
+﻿const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const url = require('url');
+const { spawn } = require('child_process');
 
 const DATA_DIR = process.env.DATA_DIR || 'D:\\ReportData';
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -307,8 +308,12 @@ const routes = {
       if (!groups[cat]) groups[cat] = { totalHours:0, items:[], statuses:new Set() };
       groups[cat].totalHours += r.hours;
       const ts = r.startTime&&r.endTime ? r.startTime+'-'+r.endTime : '';
-      const project = r.project ? '['+r.project+'] ' : '';
-      groups[cat].items.push((ts?ts+' ':'')+project+(r.content||''));
+      groups[cat].items.push({
+        timeStr: ts,
+        project: r.project || '',
+        status: r.status || '',
+        content: r.content || ''
+      });
       if (r.status) groups[cat].statuses.add(r.status);
     });
     const summary = Object.entries(groups).map(([cat,d]) => ({
@@ -331,8 +336,12 @@ const routes = {
       if (!groups[cat]) groups[cat] = { totalHours:0, items:[], statuses:new Set() };
       groups[cat].totalHours += r.hours;
       const ts = r.startTime&&r.endTime ? r.startTime+'-'+r.endTime : '';
-      const project = r.project ? '['+r.project+'] ' : '';
-      groups[cat].items.push((ts?ts+' ':'')+project+(r.content||''));
+      groups[cat].items.push({
+        timeStr: ts,
+        project: r.project || '',
+        status: r.status || '',
+        content: r.content || ''
+      });
       if (r.status) groups[cat].statuses.add(r.status);
     });
     const summary = Object.entries(groups).map(([cat,d]) => ({
@@ -414,6 +423,29 @@ const routes = {
     const pushResult = await sendPush(cfg, title, content);
     sendJSON(res, { success:true, text, pushResult });
   },
+  'GET /api/open-folder': (req, res) => {
+    const fp = 'F:\\03COMMS\\14JMCOMMS\\11CTRL';
+    const logs = [];
+    // Method 1: cmd /c start with full paths
+    try {
+      const c1 = spawn('C:\\Windows\\System32\\cmd.exe', ['/c', 'start', '""', fp], { shell: false, detached: true, stdio: 'ignore' });
+      c1.unref(); logs.push('cmd_ok');
+    } catch(e) { logs.push('cmd_err:' + e.message); }
+    // Method 2: explorer with full path
+    try {
+      const c2 = spawn('C:\\Windows\\explorer.exe', ['/n,/e,' + fp], { detached: true, stdio: 'ignore' });
+      c2.unref(); logs.push('explorer_ok');
+    } catch(e) { logs.push('explorer_err:' + e.message); }
+    // Method 3: VBS with Shell.Application
+    try {
+      const vbs = path.join(require('os').tmpdir(), 'of_' + Date.now() + '.vbs');
+      require('fs').writeFileSync(vbs, 'CreateObject("Shell.Application").Open "' + fp + '"', 'utf8');
+      const c3 = spawn('C:\\Windows\\System32\\wscript.exe', [vbs], { detached: true, stdio: 'ignore' });
+      c3.unref(); logs.push('vbs_ok');
+    } catch(e) { logs.push('vbs_err:' + e.message); }
+    sendJSON(res, { success: true, debug: logs.join('; ') });
+  },
+
   'GET /api/dates': (req, res) => {
     try { sendJSON(res, { dates:fs.readdirSync(DATA_DIR).filter(f=>f.endsWith('.json')&&!f.startsWith('_')).map(f=>f.replace('.json','')).sort() }); }
     catch { sendJSON(res, { dates:[] }); }
@@ -428,17 +460,27 @@ const server = http.createServer((req, res) => {
 
   let fp = path.join(PUBLIC_DIR, parsed.pathname === '/' ? 'index.html' : parsed.pathname);
   const extMap = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'application/javascript; charset=utf-8' };
-  fs.readFile(fp, (err, data) => {
-    if (err) { res.writeHead(404,{'Content-Type':'text/html'}); return res.end('<h1>404</h1>'); }
-    res.writeHead(200,{'Content-Type':extMap[path.extname(fp)]||'application/octet-stream'});
-    res.end(data);
-  });
+ fs.readFile(fp, (err, data) => {
+   if (err) { res.writeHead(404,{'Content-Type':'text/html'}); return res.end('<h1>404</h1>'); }
+   res.writeHead(200,{'Content-Type':extMap[path.extname(fp)]||'application/octet-stream','Cache-Control':'no-cache, must-revalidate'});
+   res.end(data);
+ });
 });
 
 server.listen(PORT, () => {
   console.log('========================================');
-  console.log('  日报与周报管理工具 v1.2');
+  console.log('  日报与周报管理工具 v1.4');
   console.log('  http://localhost:' + PORT);
   console.log('  数据: ' + DATA_DIR);
   console.log('========================================');
 });
+
+
+
+
+
+
+
+
+
+
