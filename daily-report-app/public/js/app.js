@@ -1,8 +1,8 @@
-﻿// ============================================
-// 鏃ユ姤涓庡懆鎶ョ鐞嗗伐锟?v1.1
-// 鍓嶇浜や簰閫昏緫
 // ============================================
-// ===== 宸ュ叿鍑芥暟 =====
+// 日报与周报管理工具 v1.4
+// 前端交互逻辑
+// ============================================
+// ===== 工具函数 =====
 function formatDate(d) {
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
@@ -26,7 +26,7 @@ function getWeekEnd(m) { const e = new Date(m); e.setDate(e.getDate() + 5); retu
 
 function weekLabel(m) {
   const s = m, e = getWeekEnd(m);
-  return s.getFullYear()+'骞寸'+getWeekNumber(s)+'锟?('+(s.getMonth()+1)+'.'+s.getDate()+'-'+(e.getMonth()+1)+'.'+e.getDate()+')';
+  return s.getFullYear()+'年第'+getWeekNumber(s)+'周('+(s.getMonth()+1)+'.'+s.getDate()+'-'+(e.getMonth()+1)+'.'+e.getDate()+')';
 }
 function getWeekNumber(d) { const s = new Date(d.getFullYear(),0,1); return Math.ceil(((d-s)/86400000 + s.getDay() + 1) / 7); }
 
@@ -40,7 +40,7 @@ async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
   return res.json();
 }
- // ===== Tab 鍒囨崲锟?绉掓粦鍏ユ粦鍑猴級 =====
+ // ===== Tab 切换（1秒滑入滑出） =====
 var tabOrder = ['entry','daily','weekly','text','settings'];
 var tabSwitching = false;
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -53,7 +53,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     var oldView = document.querySelector('.tab-content.active');
     tabSwitching = true;
 
-    // 璁＄畻婊戝嚭鏂瑰悜锛堝悜鍓嶈繕鏄悜鍚庯級
+    // 计算滑出方向（向前还是向后）
 var oldIdx = -1;
     if (oldView) {
       var oldTab = oldView.id.replace('view-', '');
@@ -66,7 +66,7 @@ var oldIdx = -1;
 document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
     btn.classList.add('active');
 
-    // 2) 鏃х晫闈㈡粦鍑猴紙鍚戝墠婊戝乏锛屽悜鍚庢粦鍙筹級
+    // 2) 
 if (oldView) {
       oldView.classList.remove('tab-slide-in-right', 'tab-slide-in-left');
       if (forward) {
@@ -97,7 +97,7 @@ setTimeout(function() {
         newView.classList.add('tab-slide-in-left');
       }
 
-      // 4) 鍔犺浇鏂扮晫闈㈢殑鏁版嵁
+      // 4) 
 if (tabName === 'daily') renderDailySummary();
       else if (tabName === 'weekly') renderWeeklySummary();
       else if (tabName === 'text') renderTextReport();
@@ -105,7 +105,7 @@ if (tabName === 'daily') renderDailySummary();
         var tc = document.getElementById('todayRecordCard');
         if (tc) tc.style.display = ''; }
 
-      // 5) 1 绉掑悗娓呴櫎婊戝叆 class
+      // 5) 1 秒后清除滑入 class
 setTimeout(function() {
         newView.classList.remove('tab-slide-in-right', 'tab-slide-in-left');
         tabSwitching = false;
@@ -120,7 +120,7 @@ function updateHeaderDate() {
 }
 updateHeaderDate();
 
-// ===== 鍒嗙被绠＄悊 =====
+// ===== 分类管理 =====
 async function loadProjects() {
   try {
     const d = await api('/api/projects');
@@ -158,13 +158,13 @@ document.getElementById('btnAddCategory').addEventListener('click', async () => 
     const d = await api('/api/categories', { method:'POST', body: JSON.stringify({ category: cat }) });
     if (d.success) {
       await loadCategories();
-      // 閲嶆柊璁剧疆杈撳叆锟?
+      // 重新设置输入
 inp.value = cat;
     }
   } catch(e) { console.log(e); }
 });
 
-// ===== 鏃堕棿鑷姩璁＄畻 =====
+// ===== 时间自动计算 =====
 function updateHoursDisplay() {
   const start = document.getElementById('inputStart').value;
   const end = document.getElementById('inputEnd').value;
@@ -174,7 +174,7 @@ function updateHoursDisplay() {
 document.getElementById('inputStart').addEventListener('change', updateHoursDisplay);
 document.getElementById('inputEnd').addEventListener('change', updateHoursDisplay);
 
-// ===== 鏃ユ姤濉啓 =====
+// ===== 日报填写 =====
 let entryDate = todayStr();
 const entryInput = document.getElementById('entryDate');
 entryInput.value = entryDate;
@@ -199,10 +199,10 @@ async function loadEntryRecords() {
   try {
     const d = await api('/api/records?date=' + entryDate);
     const list = document.getElementById('entryRecordList');
-    document.getElementById('entryCount').textContent = d.records.length + ' 锟斤拷锟斤拷录';
+    document.getElementById('entryCount').textContent = d.records.length + ' 条记录';
     if (d.records.length === 0) {
       document.getElementById('summaryList').innerHTML = '';
-      list.innerHTML = '<div class="empty-state"><div class="icon">馃搶</div><p>鏆傛棤璁板綍锛屽湪涓婃柟娣诲姞鍚?/p></div>';
+      list.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>暂无记录，在上方添加吧/p></div>';
       return;
     }
     // Populate summary datalist with today's unique summaries
@@ -223,8 +223,8 @@ async function loadEntryRecords() {
           '</div>' + note +
         '</div>' +
         '<div class="record-actions">' +
-          '<button class="btn-icon" onclick="editRecord(\'' + r.id + '\')" title="缂栬緫">&#9998;</button>' +
-          '<button class="btn-icon danger" onclick="deleteRecord(\'' + r.id + '\')" title="鍒犻櫎">&#10005;</button>' +
+          '<button class="btn-icon" onclick="editRecord(\'' + r.id + '\')" title="编辑">&#9998;</button>' +
+          '<button class="btn-icon danger" onclick="deleteRecord(\'' + r.id + '\')" title="删除">&#10005;</button>' +
         '</div></div>';
     }).join('');
   } catch(e) { console.log(e); }
@@ -296,7 +296,7 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey||e.metaKey) && e.key === 'Enter') document.getElementById('btnAddRecord').click();
 });
 
-// ===== 鏃ユ姤缁熻 =====
+// ===== 日报统计 =====
 let dailyDate = todayStr();
 const dailyInput = document.getElementById('dailyDate');
 dailyInput.value = dailyDate;
@@ -322,7 +322,7 @@ async function renderDailySummary(slideDir) {
     const d = await api('/api/daily-summary?date=' + dailyDate);
     const c = document.getElementById('dailySummary');
     if (!d.summary || d.summary.length === 0) {
-      c.innerHTML = '<div class="empty-state" style="animation:fadeInUp 0.4s ease"><div class="icon">??</div><p>璇ユ棩鏈熸殏鏃犲伐浣滆锟?/p></div>';
+      c.innerHTML = '<div class="empty-state" style="animation:fadeInUp 0.4s ease"><div class="icon">??</div><p>该日期暂无工作记录/p></div>';
       return;
     }
     const dateLabel = new Date(dailyDate).toLocaleDateString('zh-CN', { year:'numeric', month:'long', day:'numeric', weekday:'long' });
@@ -330,31 +330,27 @@ async function renderDailySummary(slideDir) {
     const count = d.summary.length;
     let html = '<div class="daily-stats-container">' +
       '<div class="daily-stats-bar">' +
-        '<div class="stat-block"><span class="stat-label">鎬荤敤锟?/span><span class="stat-value">' + total + '</span><span class="stat-unit">h</span></div>' +
+        '<div class="stat-block"><span class="stat-label">总用时</span><span class="stat-value">' + total + '</span><span class="stat-unit">h</span></div>' +
         '<div class="stat-divider"></div>' +
-        '<div class="stat-block"><span class="stat-label">宸ヤ綔鍒嗙被</span><span class="stat-value">' + count + '</span><span class="stat-unit">锟?/span></div>' +
+        '<div class="stat-block"><span class="stat-label">工作分类</span><span class="stat-value">' + count + '</span><span class="stat-unit">项</span></div>' +
       '</div>' +
       '<table class="daily-stats-table">' +
         '<thead><tr>' +
-          '<th>宸ヤ綔鍒嗙被</th>' +
-          '<th class="col-hours">鎬荤敤锟?/th>' +
-                    '<th class="col-content">宸ヤ綔鍐呭</th>' +
+          '<th>工作分类</th>' +
+          '<th class="col-hours">总用时/th>' +
+                    '<th class="col-content">工作内容</th>' +
         '</tr></thead><tbody>';
     d.summary.forEach((s, i) => {
       function parseItem(item) { if (typeof item === 'object') return item; var m = item.match(/^(\d{2}:\d{2}-\d{2}:\d{2}) /); var ts = m ? m[1] : ''; var rest = m ? item.substring(m[0].length) : item; var pm = rest.match(/^\[([^\]]+)\] /); return { timeStr: ts, project: pm ? pm[1] : '', status: '', content: pm ? rest.substring(pm[0].length) : rest }; }
       const itemsHtml = (s.items && s.items.length > 0) ? s.items.map(function(item) { var obj = typeof item === "object" ? item : parseItem(item); var formatted = "[" + escapeHtml(obj.timeStr) + "] " + escapeHtml(obj.project) + " | " + escapeHtml(obj.status) + " | " + escapeHtml(obj.content); if (obj.status && obj.status !== "已完成") { return "<span style='color:#e74c3c'>" + formatted + "</span>"; } return formatted; }).join("<br>") : "";
-      // removed
+      // status removed
       html += '<tr style="animation-delay:' + (i * 0.04) + 's">' +
         '<td><strong>' + escapeHtml(s.category) + '</strong></td>' +
         '<td class="cell-hours">' + s.totalHours + 'h</td>' +
-         statusHtml + '</td>' +
         '<td class="cell-content">' + (itemsHtml ? itemsHtml : '') + '</td></tr>';
     });
     html += '</tbody></table>' +
-      '<div class="daily-stats-total">' +
-        '鎬昏 <span class="total-value">' + total + '</span><span class="total-unit">h</span>' +
-        '<span class="total-count">' + count + ' 锟?/span>' +
-      '</div></div>';
+      '</div>';
 
     if (slideDir) {
       const exitClass = slideDir === 'left' ? 'slide-exit-left' : 'slide-exit-right';
@@ -373,7 +369,7 @@ async function renderDailySummary(slideDir) {
   } catch(e) { console.log(e); }
 }
 
-// ===== 鍛ㄦ姤缁熻 =====
+// ===== 周报统计 =====
 let weeklyMonday = getWeekMonday(new Date());
 weeklyMonday.setDate(weeklyMonday.getDate() - 7);
 
@@ -404,23 +400,23 @@ async function renderWeeklySummary(slideDir) {
     const d = await api('/api/weekly-summary?start=' + start + '&end=' + end);
     const c = document.getElementById('weeklySummary');
     if (!d.report || d.report.length === 0) {
-      c.innerHTML = '<div class="empty-state" style="animation:fadeInUp 0.4s ease"><div class="icon">??</div><p>璇ュ懆鏆傛棤宸ヤ綔璁板綍</p></div>';
+      c.innerHTML = '<div class="empty-state" style="animation:fadeInUp 0.4s ease"><div class="icon">??</div><p>该周暂无工作记录</p></div>';
       return;
     }
     let html = '<div class="summary-bar">' +
-      '<div class="summary-item"><div class="value">' + d.grandTotal + '</div><div class="label">鍛ㄦ€荤敤锟?(h)</div></div>' +
-      '<div class="summary-item"><div class="value">' + d.report.length + '</div><div class="label">宸ヤ綔鍒嗙被锟?/div></div>' +
+      '<div class="summary-item"><div class="value">' + d.grandTotal + '</div><div class="label">周总用时(h)</div></div>' +
+      '<div class="summary-item"><div class="value">' + d.report.length + '</div><div class="label">工作分类数</div></div>' +
       '</div>';
-    html += '<div style="overflow-x:auto"><table class="stats-table"><thead><tr><th>宸ヤ綔鍒嗙被</th>';
+    html += '<div style="overflow-x:auto"><table class="stats-table"><thead><tr><th>工作分类</th>';
     d.dayLabels.forEach(l => { html += '<th class="num">' + l + '</th>'; });
-    html += '<th class="num">鎬昏(h)</th><th>杩涘睍</th></tr></thead><tbody>';
+    html += '<th class="num">总计(h)</th><th>进展</th></tr></thead><tbody>';
     d.report.forEach((r, i) => {
       html += '<tr style="animation:fadeInUp 0.3s ease both;animation-delay:' + (i * 0.04) + 's"><td><strong>' + escapeHtml(r.category) + '</strong></td>';
       r.dayHours.forEach(h => { html += '<td class="num">' + (h > 0 ? h : '-') + '</td>'; });
       html += '<td class="num" style="font-weight:700;color:var(--accent)">' + r.totalHours + '</td>';
       html += '<td>' + r.statuses.map(st => '<span class="record-status ' + statusClass(st) + '">' + escapeHtml(st) + '</span> ').join('') + '</td></tr>';
     });
-    html += '<tr class="total-row"><td><strong>鏃ユ€昏</strong></td>';
+    html += '<tr class="total-row"><td><strong>日总计</strong></td>';
     d.dailyTotals.forEach(t => { html += '<td class="num"><strong>' + t + '</strong></td>'; });
     html += '<td class="num"><strong>' + d.grandTotal + '</strong></td><td></td></tr>';
     html += '</tbody></table></div>';
@@ -441,7 +437,7 @@ async function renderWeeklySummary(slideDir) {
   } catch(e) { console.log(e); }
 }
 
-// ===== 鍒濆锟?=====
+// ===== 初始化周=====
 loadEntryRecords();
 loadProjects();
 loadCategories();
