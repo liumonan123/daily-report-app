@@ -244,7 +244,7 @@ document.getElementById('btnAddRecord').addEventListener('click', async () => {
   if (!category) { alert('Please enter category'); return; }
   if (!content) { alert('Please enter content'); return; }
   if (calcHours(start, end) <= 0) { alert('Please check time'); return; }
-  if (!summary) { alert('Please enter summary'); return; }
+  if (!summary) { alert('请输入相关模块'); return; }
 
   try {
     await api('/api/records', { method:'POST', body: JSON.stringify({
@@ -513,7 +513,7 @@ document.getElementById('btnCopyText').addEventListener('click',function(){var t
 // Summary fix for edit
 var _pe=populateEdit;
 populateEdit=async function(id){_pe(id);try{var d=await api('/api/records?date='+entryDate);var rec=d.records.find(function(r){return r.id===id;});if(rec){document.getElementById('inputSummary').value=rec.summary||'';document.getElementById('inputStatus').value=rec.status||'Completed';document.getElementById('inputNote').value=rec.note||'';}}catch(e){}};
-updateRecord=function(){var st=document.getElementById('inputStart').value;var et=document.getElementById('inputEnd').value;var pj=document.getElementById('inputProject').value.trim();var cat=document.getElementById('inputCategory').value.trim();var ct=document.getElementById('inputContent').value.trim();var sts=document.getElementById('inputStatus').value;var nt=document.getElementById('inputNote').value.trim();var sum=document.getElementById('inputSummary').value.trim();if(!pj){alert('Please enter project');return}if(!cat){alert('Please enter category');return}if(!ct){alert('Please enter content');return}if(!sum){alert('Please enter summary');return}api('/api/records',{method:'PUT',body:JSON.stringify({id:eid,date:entryDate,startTime:st,endTime:et,project:pj,category:cat,content:ct,status:sts,note:nt,summary:sum})}).then(function(){cancelEdit();loadEntryRecords();loadProjects();loadCategories();});};
+updateRecord=function(){var st=document.getElementById('inputStart').value;var et=document.getElementById('inputEnd').value;var pj=document.getElementById('inputProject').value.trim();var cat=document.getElementById('inputCategory').value.trim();var ct=document.getElementById('inputContent').value.trim();var sts=document.getElementById('inputStatus').value;var nt=document.getElementById('inputNote').value.trim();var sum=document.getElementById('inputSummary').value.trim();if(!pj){alert('Please enter project');return}if(!cat){alert('Please enter category');return}if(!ct){alert('Please enter content');return}if(!sum){alert('请输入相关模块');return}api('/api/records',{method:'PUT',body:JSON.stringify({id:eid,date:entryDate,startTime:st,endTime:et,project:pj,category:cat,content:ct,status:sts,note:nt,summary:sum})}).then(function(){cancelEdit();loadEntryRecords();loadProjects();loadCategories();});};
 
 
  // ===== splash overlay =====

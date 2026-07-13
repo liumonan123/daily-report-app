@@ -1,0 +1,130 @@
+﻿diff --git a/server.js b/server.js
+index 3e3459d..ea4286a 100644
+--- a/server.js
++++ b/server.js
+@@ -152,6 +152,79 @@ function formatDailyForPush(dateStr, summary, grandTotal) {
+   return { title:label+' 工作日报', content:c };
+ }
+ 
++function buildWeeklyTextReport(startStr, endStr) {
++  const weekDays = [];
++  const projects = new Map();
++  let cur = new Date(startStr);
++  const endD = new Date(endStr);
++
++  while (cur <= endD) {
++    const ds = formatDate(cur);
++    weekDays.push(ds);
++    readRecords(ds).forEach(r => {
++      const summary = String(r.summary || '').trim();
++      const category = String(r.category || '').trim();
++      const projectName = summary || category || '未分类';
++      const categoryName = category || '未分类';
++      const content = String(r.content || '').trim();
++
++      if (!projects.has(projectName)) {
++        projects.set(projectName, { project: projectName, hours: 0, categories: new Map() });
++      }
++
++      const project = projects.get(projectName);
++      if (!project.categories.has(categoryName)) {
++        project.categories.set(categoryName, { category: categoryName, hours: 0, items: [] });
++      }
++
++      const hours = Number(r.hours || 0);
++      const group = project.categories.get(categoryName);
++      project.hours += hours;
++      group.hours += hours;
++      if (content) group.items.push(content);
++    });
++    cur.setDate(cur.getDate() + 1);
++  }
++
++  const items = [...projects.values()].map(project => ({
++    project: project.project,
++    hours: Math.round(project.hours * 100) / 100,
++    categories: [...project.categories.values()].map(group => ({
++      category: group.category,
++      hours: Math.round(group.hours * 100) / 100,
++      items: group.items
++    }))
++  }));
++  const total = Math.round(items.reduce((s, item) => s + item.hours, 0) * 100) / 100;
++  const dt = new Date(startStr);
++  const label = (dt.getMonth() + 1) + '月第' + getWeekNumber(dt) + '周周报';
++  const projectWidth = Math.max(16, ...items.map(item => item.project.length + 1));
++  const categoryWidth = Math.max(18, ...items.flatMap(item => item.categories.map(group => group.category.length + 2)));
++  let text = label + '\n';
++  text += '----------------------------------------\n';
++
++  items.forEach(project => {
++    let projectPrinted = false;
++    project.categories.forEach(group => {
++      let categoryPrinted = false;
++      const contents = group.items.length ? group.items : ['（无工作内容）'];
++
++      contents.forEach(content => {
++        const projectCell = projectPrinted ? '' : project.project;
++        const categoryCell = categoryPrinted ? '' : group.category;
++        text += '|' + projectCell.padEnd(projectWidth, ' ') +
++          '| ' + categoryCell.padEnd(categoryWidth, ' ') +
++          '| ' + content + '\n';
++        projectPrinted = true;
++        categoryPrinted = true;
++      });
++    });
++  });
++
++  text += '\n总计: ' + total + 'h';
++  return { text, items, total, weekDays };
++}
++
+ // ===== 数据读写 =====
+ function getDatePath(dateStr) { return path.join(DATA_DIR, dateStr + '.json'); }
+ function readRecords(dateStr) { try { return JSON.parse(fs.readFileSync(getDatePath(dateStr), 'utf8')); } catch { return []; } }
+@@ -380,25 +453,7 @@ const routes = {
+   'GET /api/weekly-text': (req, res, parsed) => {
+     var ss=parsed.query.start||'',es=parsed.query.end||'';
+     if(!ss||!es)return sendJSON(res,{error:'need start and end'},400);
+-    var wd=[];var bd={};var cur=new Date(ss);var endD=new Date(es);
+-    while(cur<=endD){var ds=formatDate(cur);wd.push(ds);bd[ds]=readRecords(ds);cur.setDate(cur.getDate()+1);}
+-    var gp={};
+-    wd.forEach(function(ds){(bd[ds]||[]).forEach(function(r){
+-      var k=r.summary||r.category||'(\u672a\u5206\u7c7b)';
+-      if(!gp[k])gp[k]={hours:0,status:''};
+-      gp[k].hours+=r.hours;if(r.status)gp[k].status=r.status;
+-    });});
+-    var it=Object.entries(gp).map(function(e){
+-      var k=e[0];var d=e[1];
+-      return{summary:k,status:d.status,hours:Math.round(d.hours*100)/100};
+-    }).sort(function(a,b){return b.hours-a.hours;});
+-    var total=it.reduce(function(s,i){return s+i.hours;},0);
+-    var dt=new Date(ss);
+-    var label=(dt.getMonth()+1)+'\u6708\u7b2c'+getWeekNumber(dt)+'\u5468\u5468\u62a5';
+-    var text=label+'\n\n';
+-    it.forEach(function(item,i){text+=item.summary+' + '+item.hours+'h + '+item.status+'\n';});
+-    text+='\n\u603b\u8ba1: '+Math.round(total*100)/100+'h';
+-    sendJSON(res,{text:text,items:it,total:Math.round(total*100)/100});
++    sendJSON(res,buildWeeklyTextReport(ss,es));
+   },
+ 
+   'GET /api/push/weekly': async (req, res) => {
+@@ -408,16 +463,8 @@ const routes = {
+     const lastMon = new Date(now); lastMon.setDate(now.getDate() - (day === 0 ? 6 : day - 1) - 7);
+     const lastSat = new Date(lastMon); lastSat.setDate(lastMon.getDate() + 5);
+     const startStr = formatDate(lastMon); const endStr = formatDate(lastSat);
+-    var wd=[];var bd={};var cur=new Date(startStr);
+-    while(cur<=lastSat){var ds=formatDate(cur);wd.push(ds);bd[ds]=readRecords(ds);cur.setDate(cur.getDate()+1);}
+-    const gp={};
+-    wd.forEach(function(ds){(bd[ds]||[]).forEach(function(r){var k=r.summary||r.category||'(\u672a\u5206\u7c7b)';if(!gp[k])gp[k]={h:0,status:''};gp[k].h+=r.hours;if(r.status)gp[k].status=r.status;});});
+-    var it=Object.entries(gp).map(function(e){var k=e[0];var d=e[1];return{summary:k,status:d.status,hours:Math.round(d.h*100)/100};}).sort(function(a,b){return b.hours-a.hours;});
+-    const total=it.reduce(function(s,i){return s+i.hours;},0);
+-    const lb=(lastMon.getMonth()+1)+'\u6708\u7b2c'+getWeekNumber(lastMon)+'\u5468\u5468\u62a5';
+-    var text=lb+'\n\n';
+-    it.forEach(function(item,i){text+=item.summary+' + '+item.hours+'h + '+item.status+'\n';});
+-    text+='\n\u603b\u8ba1: '+Math.round(total*100)/100+'h';
++    const report = buildWeeklyTextReport(startStr,endStr);
++    const text = report.text;
+     const title='\ud83d\udccb \u4e0a\u5468\u5468\u62a5\u5df2\u751f\u6210';
+     const content='\u70b9\u51fb\u67e5\u770b\uff1a[\u6253\u5f00\u65e5\u62a5\u5de5\u5177](http://localhost:3456)\n\n'+text;
+     const pushResult = await sendPush(cfg, title, content);
