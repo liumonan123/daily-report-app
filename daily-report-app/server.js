@@ -148,13 +148,26 @@ function formatDailyForPush(dateStr, summary, grandTotal) {
   c += '| 工作分类 | 用时(h) | 进展 |\n|---------|--------|------|\n';
   summary.forEach(s => { c += '| '+s.category+' | '+s.totalHours+' | '+s.statuses.join(', ')+' |\n'; });
   c += '\n**工作明细:**\n';
-  summary.forEach(s => { s.items.forEach(item => { c += '- '+s.category+': '+item+'\n'; }); });
+  summary.forEach(s => {
+    s.items.forEach(item => {
+      let detail = String(item || '').trim();
+      if (item && typeof item === 'object') {
+        detail = [
+          item.timeStr ? '['+item.timeStr+']' : '',
+          item.project || '',
+          item.status || '',
+          item.content || ''
+        ].filter(Boolean).join(' | ');
+      }
+      c += '- '+s.category+(detail ? ': '+detail : '')+'\n';
+    });
+  });
   return { title:label+' 工作日报', content:c };
 }
 
 function buildWeeklyTextReport(startStr, endStr) {
   const weekDays = [];
-  const projects = new Map();
+  const categories = new Map();
   let cur = new Date(startStr);
   const endD = new Date(endStr);
 
@@ -164,33 +177,33 @@ function buildWeeklyTextReport(startStr, endStr) {
     readRecords(ds).forEach(r => {
       const summary = String(r.summary || '').trim();
       const category = String(r.category || '').trim();
-      const projectName = summary || category || '未分类';
+      const moduleName = summary || '未分类';
       const categoryName = category || '未分类';
-      const content = String(r.content || '').trim();
+      const content = String(r.content || '').replace(/\s+/g, ' ').trim();
 
-      if (!projects.has(projectName)) {
-        projects.set(projectName, { project: projectName, hours: 0, categories: new Map() });
+      if (!categories.has(categoryName)) {
+        categories.set(categoryName, { category: categoryName, hours: 0, modules: new Map() });
       }
 
-      const project = projects.get(projectName);
-      if (!project.categories.has(categoryName)) {
-        project.categories.set(categoryName, { category: categoryName, hours: 0, items: [] });
+      const categoryGroup = categories.get(categoryName);
+      if (!categoryGroup.modules.has(moduleName)) {
+        categoryGroup.modules.set(moduleName, { module: moduleName, hours: 0, items: [] });
       }
 
       const hours = Number(r.hours || 0);
-      const group = project.categories.get(categoryName);
-      project.hours += hours;
-      group.hours += hours;
-      if (content) group.items.push(content);
+      const moduleGroup = categoryGroup.modules.get(moduleName);
+      categoryGroup.hours += hours;
+      moduleGroup.hours += hours;
+      if (content) moduleGroup.items.push(content);
     });
     cur.setDate(cur.getDate() + 1);
   }
 
-  const items = [...projects.values()].map(project => ({
-    project: project.project,
-    hours: Math.round(project.hours * 100) / 100,
-    categories: [...project.categories.values()].map(group => ({
-      category: group.category,
+  const items = [...categories.values()].map(category => ({
+    category: category.category,
+    hours: Math.round(category.hours * 100) / 100,
+    modules: [...category.modules.values()].map(group => ({
+      module: group.module,
       hours: Math.round(group.hours * 100) / 100,
       items: group.items
     }))
@@ -198,30 +211,22 @@ function buildWeeklyTextReport(startStr, endStr) {
   const total = Math.round(items.reduce((s, item) => s + item.hours, 0) * 100) / 100;
   const dt = new Date(startStr);
   const label = (dt.getMonth() + 1) + '月第' + getWeekNumber(dt) + '周周报';
-  const projectWidth = Math.max(16, ...items.map(item => item.project.length + 1));
-  const categoryWidth = Math.max(18, ...items.flatMap(item => item.categories.map(group => group.category.length + 2)));
   let text = label + '\n';
   text += '----------------------------------------\n';
 
-  items.forEach(project => {
-    let projectPrinted = false;
-    project.categories.forEach(group => {
-      let categoryPrinted = false;
-      const contents = group.items.length ? group.items : ['（无工作内容）'];
-
+  items.forEach(category => {
+    text += '工作分类：' + category.category + '（' + category.hours + 'h）\n';
+    category.modules.forEach(module => {
+      text += '  相关模块：' + module.module + '（' + module.hours + 'h）\n';
+      const contents = module.items.length ? module.items : ['（无工作内容）'];
       contents.forEach(content => {
-        const projectCell = projectPrinted ? '' : project.project;
-        const categoryCell = categoryPrinted ? '' : group.category;
-        text += '|' + projectCell.padEnd(projectWidth, ' ') +
-          '| ' + categoryCell.padEnd(categoryWidth, ' ') +
-          '| ' + content + '\n';
-        projectPrinted = true;
-        categoryPrinted = true;
+        text += '    - ' + content + '\n';
       });
     });
+    text += '\n';
   });
 
-  text += '\n总计: ' + total + 'h';
+  text += '总计: ' + total + 'h';
   return { text, items, total, weekDays };
 }
 
@@ -412,6 +417,7 @@ const routes = {
       groups[cat].items.push({
         timeStr: ts,
         project: r.project || '',
+        summary: r.summary || '',
         status: r.status || '',
         content: r.content || ''
       });

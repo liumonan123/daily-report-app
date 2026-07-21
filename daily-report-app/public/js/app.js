@@ -342,7 +342,7 @@ async function renderDailySummary(slideDir) {
         '</tr></thead><tbody>';
     d.summary.forEach((s, i) => {
       function parseItem(item) { if (typeof item === 'object') return item; var m = item.match(/^(\d{2}:\d{2}-\d{2}:\d{2}) /); var ts = m ? m[1] : ''; var rest = m ? item.substring(m[0].length) : item; var pm = rest.match(/^\[([^\]]+)\] /); return { timeStr: ts, project: pm ? pm[1] : '', status: '', content: pm ? rest.substring(pm[0].length) : rest }; }
-      const itemsHtml = (s.items && s.items.length > 0) ? s.items.map(function(item) { var obj = typeof item === "object" ? item : parseItem(item); var formatted = "[" + escapeHtml(obj.timeStr) + "] " + escapeHtml(obj.project) + " | " + escapeHtml(obj.status) + " | " + escapeHtml(obj.content); if (obj.status && obj.status !== "已完成") { return "<span style='color:#e74c3c'>" + formatted + "</span>"; } return formatted; }).join("<br>") : "";
+      const itemsHtml = (s.items && s.items.length > 0) ? s.items.map(function(item) { var obj = typeof item === "object" ? item : parseItem(item); var relatedModule = obj.summary || ''; var formatted = ["[" + escapeHtml(obj.timeStr) + "] " + escapeHtml(relatedModule), escapeHtml(obj.status), escapeHtml(obj.content)].filter(Boolean).join(" | "); if (obj.status && obj.status !== "已完成") { return "<span style='color:#e74c3c'>" + formatted + "</span>"; } return formatted; }).join("<br>") : "";
       // status removed
       html += '<tr style="animation-delay:' + (i * 0.04) + 's">' +
         '<td><strong>' + escapeHtml(s.category) + '</strong></td>' +
