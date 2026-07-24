@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e6efe6"/>
+      <stop offset="100%" stop-color="#eef1ea"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#243126" flood-opacity="0.10"/>
+    </filter>
+    <filter id="shadowSoft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#243126" flood-opacity="0.12"/>
+    </filter>
+    <style>
+      .ui { font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif; fill: #243126; }
+      .muted { fill: #657066; }
+      .accent { fill: #2f6f4f; }
+      .white { fill: #fff; }
+      .title { font-size: 24px; font-weight: 700; }
+      .nav { font-size: 16px; font-weight: 600; }
+      .label { font-size: 14px; font-weight: 700; }
+      .text { font-size: 17px; }
+      .small { font-size: 13px; }
+      .segTitle { font-size: 16px; font-weight: 700; }
+      .bubbleText { font-size: 15px; }
+    </style>
+  </defs>
+
+  <rect width="1440" height="960" fill="url(#bg1)"/>
+  <rect x="28" y="28" width="232" height="904" rx="18" fill="rgba(255,255,255,0.72)" stroke="rgba(47,111,79,0.12)"/>
+  <g class="ui">
+    <rect x="46" y="50" width="30" height="30" rx="8" fill="#2f6f4f"/>
+    <text x="61" y="71" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">日</text>
+    <text x="86" y="72" class="nav" font-size="18">Daily Report</text>
+
+    <g>
+      <rect x="42" y="112" width="196" height="38" rx="8" fill="#fff" filter="url(#shadowSoft)"/>
+      <text x="56" y="137" class="nav accent">日报填写</text>
+      <text x="56" y="183" class="muted">日报统计</text>
+      <text x="56" y="223" class="muted">周报统计</text>
+      <text x="56" y="263" class="muted">文字周报</text>
+      <text x="56" y="303" class="muted">设置</text>
+    </g>
+
+    <rect x="292" y="28" width="1120" height="64" rx="16" fill="rgba(255,255,255,0.78)" stroke="rgba(47,111,79,0.12)"/>
+    <text x="314" y="68" class="title">日报填写</text>
+    <rect x="1208" y="44" width="184" height="32" rx="16" fill="#fff" stroke="rgba(47,111,79,0.14)"/>
+    <text x="1300" y="65" text-anchor="middle" class="muted" font-size="15">2026年7月21日 星期二</text>
+
+    <rect x="292" y="110" width="650" height="822" rx="16" fill="rgba(255,255,255,0.88)" stroke="rgba(47,111,79,0.14)" filter="url(#shadow)"/>
+    <rect x="958" y="110" width="454" height="822" rx="16" fill="rgba(255,255,255,0.88)" stroke="rgba(47,111,79,0.14)" filter="url(#shadow)"/>
+
+    <line x1="292" y1="168" x2="942" y2="168" stroke="rgba(47,111,79,0.14)"/>
+    <line x1="958" y1="168" x2="1412" y2="168" stroke="rgba(47,111,79,0.14)"/>
+    <text x="314" y="150" class="nav" font-size="18">添加记录</text>
+    <text x="980" y="150" class="nav" font-size="18">今日记录</text>
+    <text x="1365" y="150" class="muted" font-size="14" text-anchor="end">5 条记录 · 7.5 h</text>
+
+    <g transform="translate(316,192)">
+      <text x="0" y="0" class="label muted">开始时间</text>
+      <rect x="0" y="12" width="182" height="46" rx="8" fill="#fbfcf9" stroke="rgba(47,111,79,0.16)"/>
+      <text x="14" y="42" class="text">10:30</text>
+    </g>
+    <g transform="translate(514,192)">
+      <text x="0" y="0" class="label muted">结束时间</text>
+      <rect x="0" y="12" width="182" height="46" rx="8" fill="#fbfcf9" stroke="rgba(47,111,79,0.16)"/>
+      <text x="14" y="42" class="text">11:40</text>
+    </g>
+    <g transform="translate(712,192)">
+      <text x="0" y="0" class="label muted">进展情况</text>
+      <rect x="0" y="12" width="206" height="46" rx="8" fill="#fbfcf9" stroke="rgba(47,111,79,0.16)"/>
+      <text x="14" y="42" class="text">开展中</text>
+    </g>
+
+    <g transform="translate(316,290)">
+      <text x="0" y="0" class="label muted">工作项目</text>
+      <rect x="0" y="12" width="388" height="46" rx="8" fill="#fbfcf9" stroke="rgba(47,111,79,0.16)"/>
+      <text x="14" y="42" class="text">日报与周报管理工具</text>
+    </g>
+    <g transform="translate(716,290)">
+      <text x="0" y="0" class="label muted">工作分类</text>
+      <rect x="0" y="12" width="202" height="46" rx="8" fill="#fbfcf9" stroke="rgba(47,111,79,0.16)"/>
+      <text x="14" y="42" class="text">前端优化</text>
+    </g>
+
+    <g transform="translate(316,388)">
+      <text x="0" y="0" class="label muted">相关模块</text>
+      <rect x="0" y="12" width="388" height="46" rx="8" fill="#fbfcf9" stroke="rgba(47,111,79,0.16)"/>
+      <text x="14" y="42" class="text">日报填写界面 / 今日记录</text>
+    </g>
+    <g transform="translate(716,388)">
+      <text x="0" y="0" class="label muted">本段用时</text>
+      <rect x="0" y="12" width="202" height="46" rx="8" fill="#fbfcf9" stroke="rgba(47,111,79,0.16)"/>
+      <text x="14" y="42" class="text">1.17 h</text>
+    </g>
+
+    <g transform="translate(316,486)">
+      <text x="0" y="0" class="label muted">工作内容</text>
+      <rect x="0" y="12" width="602" height="116" rx="8" fill="#fbfcf9" stroke="rgba(47,111,79,0.16)"/>
+      <text x="14" y="44" class="text">将右侧日报列表调整为纵向时间轴；不同时间段使用颜色区分；</text>
+      <text x="14" y="72" class="text">悬停时间段时显示模块、进度和内容详情。</text>
+    </g>
+    <rect x="742" y="638" width="160" height="42" rx="8" fill="#fff" stroke="rgba(47,111,79,0.13)"/>
+    <text x="822" y="665" text-anchor="middle" class="text">取消</text>
+    <rect x="742" y="690" width="160" height="42" rx="8" fill="#2f6f4f"/>
+    <text x="822" y="717" text-anchor="middle" fill="#fff" class="text" font-weight="700">添加记录</text>
+
+    <line x1="1026" y1="202" x2="1026" y2="878" stroke="rgba(47,111,79,0.30)" stroke-width="2"/>
+    <line x1="1026" y1="202" x2="1026" y2="878" stroke="rgba(47,111,79,0.12)" stroke-width="6"/>
+
+    <g transform="translate(988,204)">
+      <text x="0" y="22" class="small muted" text-anchor="end">09:00</text>
+      <circle cx="44" cy="18" r="8" fill="#2f6f4f" stroke="#fff" stroke-width="3"/>
+      <rect x="68" y="0" width="320" height="92" rx="8" fill="#fff" stroke="rgba(47,111,79,0.12)" filter="url(#shadowSoft)"/>
+      <rect x="68" y="0" width="5" height="92" rx="8" fill="#2f6f4f"/>
+      <text x="84" y="28" class="segTitle">数据整理</text>
+      <rect x="286" y="14" width="66" height="24" rx="12" fill="rgba(47,111,79,0.12)"/>
+      <text x="319" y="31" text-anchor="middle" fill="#2f6f4f" class="small" font-weight="700">已完成</text>
+      <text x="84" y="58" class="small muted">日报接口字段核对，整理今日计划。</text>
+    </g>
+
+    <g transform="translate(988,336)">
+      <text x="0" y="22" class="small muted" text-anchor="end">10:30</text>
+      <circle cx="44" cy="18" r="8" fill="#356cb8" stroke="#fff" stroke-width="3"/>
+      <rect x="68" y="0" width="320" height="92" rx="8" fill="#fff" stroke="rgba(53,108,184,0.18)" filter="url(#shadowSoft)"/>
+      <rect x="68" y="0" width="5" height="92" rx="8" fill="#356cb8"/>
+      <text x="84" y="28" class="segTitle">界面原型</text>
+      <rect x="286" y="14" width="66" height="24" rx="12" fill="rgba(53,108,184,0.12)"/>
+      <text x="319" y="31" text-anchor="middle" fill="#356cb8" class="small" font-weight="700">开展中</text>
+      <text x="84" y="58" class="small muted">右侧今日记录改为时间轴，准备交互状态。</text>
+    </g>
+
+    <g transform="translate(988,468)">
+      <text x="0" y="22" class="small muted" text-anchor="end">13:30</text>
+      <circle cx="44" cy="18" r="8" fill="#a56a2a" stroke="#fff" stroke-width="3"/>
+      <rect x="68" y="0" width="320" height="92" rx="8" fill="#fff" stroke="rgba(165,106,42,0.14)" filter="url(#shadowSoft)"/>
+      <rect x="68" y="0" width="5" height="92" rx="8" fill="#a56a2a"/>
+      <text x="84" y="28" class="segTitle">报表格式</text>
+      <rect x="286" y="14" width="66" height="24" rx="12" fill="rgba(165,106,42,0.12)"/>
+      <text x="319" y="31" text-anchor="middle" fill="#a56a2a" class="small" font-weight="700">部分完成</text>
+      <text x="84" y="58" class="small muted">核对日报推送文字，补充异常记录说明。</text>
+    </g>
+
+    <g transform="translate(988,600)">
+      <text x="0" y="22" class="small muted" text-anchor="end">15:20</text>
+      <circle cx="44" cy="18" r="8" fill="#7259a7" stroke="#fff" stroke-width="3"/>
+      <rect x="68" y="0" width="320" height="92" rx="8" fill="#fff" stroke="rgba(114,89,167,0.14)" filter="url(#shadowSoft)"/>
+      <rect x="68" y="0" width="5" height="92" rx="8" fill="#7259a7"/>
+      <text x="84" y="28" class="segTitle">回归检查</text>
+      <rect x="286" y="14" width="66" height="24" rx="12" fill="rgba(114,89,167,0.12)"/>
+      <text x="319" y="31" text-anchor="middle" fill="#7259a7" class="small" font-weight="700">已完成</text>
+      <text x="84" y="58" class="small muted">验证新增记录、修改记录和统计刷新。</text>
+    </g>
+
+    <g filter="url(#shadow)">
+      <rect x="1212" y="346" width="318" height="160" rx="12" fill="#fff" stroke="rgba(53,108,184,0.20)"/>
+      <path d="M1203 384 L1218 392 L1203 400 Z" fill="#fff" stroke="rgba(53,108,184,0.20)"/>
+    </g>
+    <text x="1232" y="376" fill="#356cb8" font-size="14" font-weight="800">10:30 - 11:40 · 1.17 h</text>
+    <text x="1232" y="410" class="bubbleText"><tspan class="muted" font-weight="700">相关模块</tspan>  日报填写界面 / 今日记录</text>
+    <text x="1232" y="442" class="bubbleText"><tspan class="muted" font-weight="700">工作进度</tspan>  开展中</text>
+    <text x="1232" y="474" class="bubbleText"><tspan class="muted" font-weight="700">工作内容</tspan>  将右侧日报列表改为纵向时间轴，用颜色区分工作时段，</text>
+    <text x="1232" y="498" class="bubbleText">鼠标悬停时显示本段详情。</text>
+
+    <g>
+      <rect x="992" y="896" width="10" height="10" rx="3" fill="#2f6f4f"/>
+      <text x="1010" y="905" class="small muted">已完成</text>
+      <rect x="1088" y="896" width="10" height="10" rx="3" fill="#356cb8"/>
+      <text x="1106" y="905" class="small muted">开展中</text>
+      <rect x="1186" y="896" width="10" height="10" rx="3" fill="#a56a2a"/>
+      <text x="1204" y="905" class="small muted">部分完成</text>
+      <rect x="1300" y="896" width="10" height="10" rx="3" fill="#7259a7"/>
+      <text x="1318" y="905" class="small muted">检查/复盘</text>
+    </g>
+  </g>
+</svg>

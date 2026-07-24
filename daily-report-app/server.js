@@ -1,4 +1,4 @@
-﻿const http = require('http');
+const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
@@ -152,14 +152,17 @@ function formatDailyForPush(dateStr, summary, grandTotal) {
     s.items.forEach(item => {
       let detail = String(item || '').trim();
       if (item && typeof item === 'object') {
+        const moduleName = item.summary || s.category;
         detail = [
           item.timeStr ? '['+item.timeStr+']' : '',
           item.project || '',
           item.status || '',
           item.content || ''
         ].filter(Boolean).join(' | ');
+        c += '- '+moduleName+(detail ? ': '+detail : '')+'\n';
+      } else {
+        c += '- '+s.category+(detail ? ': '+detail : '')+'\n';
       }
-      c += '- '+s.category+(detail ? ': '+detail : '')+'\n';
     });
   });
   return { title:label+' 工作日报', content:c };
@@ -388,6 +391,7 @@ const routes = {
       const ts = r.startTime&&r.endTime ? r.startTime+'-'+r.endTime : '';
       groups[cat].items.push({
         timeStr: ts,
+        summary: r.summary || '',
         project: r.project || '',
         status: r.status || '',
         content: r.content || ''
@@ -416,6 +420,7 @@ const routes = {
       const ts = r.startTime&&r.endTime ? r.startTime+'-'+r.endTime : '';
       groups[cat].items.push({
         timeStr: ts,
+        hours: r.hours || 0,
         project: r.project || '',
         summary: r.summary || '',
         status: r.status || '',
