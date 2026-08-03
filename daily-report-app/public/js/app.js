@@ -567,17 +567,23 @@ var eid=null;
 var eel=null;
 editRecord=function(id){populateEdit(id);};
 
-function populateEdit(id){
+async function populateEdit(id){
 var el=document.querySelector('.record-item[data-id='+String.fromCharCode(34)+id+String.fromCharCode(34)+']');
 if(!el)return;
-var tt=el.querySelector('.record-time').textContent;
-var p=tt.split(' - ');
-if(p.length===2){document.getElementById('inputStart').value=p[0].trim();document.getElementById('inputEnd').value=p[1].trim();}
-var projectEl=el.querySelector('.record-project');
-var categoryEl=el.querySelector('.record-category');
-document.getElementById('inputProject').value=projectEl?projectEl.textContent:'';
-document.getElementById('inputCategory').value=categoryEl?categoryEl.textContent:'';
-document.getElementById('inputContent').value=el.querySelector('.record-content').textContent;
+try{
+var d=await api('/api/records?date='+entryDate);
+var rec=d.records.find(function(r){return r.id===id;});
+if(rec){
+document.getElementById('inputStart').value=rec.startTime||'';
+document.getElementById('inputEnd').value=rec.endTime||'';
+document.getElementById('inputProject').value=rec.project||'';
+document.getElementById('inputCategory').value=rec.category||'';
+document.getElementById('inputContent').value=rec.content||'';
+document.getElementById('inputSummary').value=rec.summary||'';
+document.getElementById('inputStatus').value=rec.status||'已完成';
+document.getElementById('inputNote').value=rec.note||'';
+}
+}catch(e){console.log(e);}
 updateHoursDisplay();eid=id;eel=el;
 document.getElementById('btnAddRecord').disabled=true;
 document.getElementById('btnModifyRecord').style.display='';
@@ -603,10 +609,12 @@ var cat=document.getElementById('inputCategory').value.trim();
 var ct=document.getElementById('inputContent').value.trim();
 var sts=document.getElementById('inputStatus').value;
 var nt=document.getElementById('inputNote').value.trim();
+var sum=document.getElementById('inputSummary').value.trim();
 if(!project){alert('Please enter project');return}
 if(!cat){alert('Please enter category');return}
 if(!ct){alert('input ct');return}
-api('/api/records',{method:'PUT',body:JSON.stringify({id:eid,date:entryDate,startTime:st,endTime:et,project:project,category:cat,content:ct,status:sts,note:nt})}).then(function(){cancelEdit();loadEntryRecords();loadProjects();loadCategories();});
+if(!sum){alert('请输入相关模块');return}
+api('/api/records',{method:'PUT',body:JSON.stringify({id:eid,date:entryDate,startTime:st,endTime:et,project:project,category:cat,content:ct,status:sts,note:nt,summary:sum})}).then(function(){cancelEdit();loadEntryRecords();loadProjects();loadCategories();});
 }
 
 document.getElementById('btnModifyRecord').addEventListener('click',updateRecord);
@@ -629,12 +637,6 @@ document.getElementById('textLabel').textContent=weekLabel(textMonday);
 try{var d=await api('/api/weekly-text?start='+start+'&end='+end);document.getElementById('textContent').value=d.text||'No records';}catch(e){document.getElementById('textContent').value='Load failed';}
 }
 document.getElementById('btnCopyText').addEventListener('click',function(){var ta=document.getElementById('textContent');ta.select();ta.setSelectionRange(0,99999);navigator.clipboard.writeText(ta.value);var btn=this;btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy';},2000);});
-
-// Summary fix for edit
-var _pe=populateEdit;
-populateEdit=async function(id){_pe(id);try{var d=await api('/api/records?date='+entryDate);var rec=d.records.find(function(r){return r.id===id;});if(rec){document.getElementById('inputSummary').value=rec.summary||'';document.getElementById('inputStatus').value=rec.status||'Completed';document.getElementById('inputNote').value=rec.note||'';}}catch(e){}};
-updateRecord=function(){var st=document.getElementById('inputStart').value;var et=document.getElementById('inputEnd').value;var pj=document.getElementById('inputProject').value.trim();var cat=document.getElementById('inputCategory').value.trim();var ct=document.getElementById('inputContent').value.trim();var sts=document.getElementById('inputStatus').value;var nt=document.getElementById('inputNote').value.trim();var sum=document.getElementById('inputSummary').value.trim();if(!pj){alert('Please enter project');return}if(!cat){alert('Please enter category');return}if(!ct){alert('Please enter content');return}if(!sum){alert('请输入相关模块');return}api('/api/records',{method:'PUT',body:JSON.stringify({id:eid,date:entryDate,startTime:st,endTime:et,project:pj,category:cat,content:ct,status:sts,note:nt,summary:sum})}).then(function(){cancelEdit();loadEntryRecords();loadProjects();loadCategories();});};
-
 
  // ===== splash overlay =====
  document.getElementById('splashConfirm').addEventListener('click', function() {
