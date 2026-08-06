@@ -16,6 +16,7 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 const CATEGORIES_FILE = path.join(DATA_DIR, '_categories.json');
 const DEFAULT_CATEGORIES = ['处理反馈问题', '总结和文档', '会议', '重点工作', '其他'];
 const PROJECTS_FILE = path.join(DATA_DIR, '_projects.json');
+const TASKS_FILE = path.join(DATA_DIR, '_tasks.json');
 const DEFAULT_PROJECTS = ['JM', '公司内部'];
 
 function loadCategories() {
@@ -31,6 +32,33 @@ function loadProjects() {
 }
 function saveProjects(projects) {
   fs.writeFileSync(PROJECTS_FILE, JSON.stringify({ projects }, null, 2), 'utf8');
+}
+function normalizeProgress(value) {
+  const n = Number(value);
+  if (![0, 25, 50, 75, 100].includes(n)) return 0;
+  return n;
+}
+function loadTasks() {
+  try {
+    const data = JSON.parse(fs.readFileSync(TASKS_FILE, 'utf8'));
+    return Array.isArray(data.tasks) ? data.tasks : [];
+  } catch {
+    return [];
+  }
+}
+function saveTasks(tasks) {
+  fs.writeFileSync(TASKS_FILE, JSON.stringify({ tasks }, null, 2), 'utf8');
+}
+function applyTaskProgress(taskId, progress) {
+  if (!taskId) return null;
+  const tasks = loadTasks();
+  const task = tasks.find(t => t.id === taskId);
+  if (!task) return null;
+  task.progress = normalizeProgress(progress);
+  task.status = task.progress === 100 ? 'completed' : 'pending';
+  task.updatedAt = new Date().toISOString();
+  saveTasks(tasks);
+  return task;
 }
 function getAllCategoriesFromRecords() {
   const cats = new Set();
@@ -183,6 +211,8 @@ function buildWeeklyTextReport(startStr, endStr) {
       const moduleName = summary || '未分类';
       const categoryName = category || '未分类';
       const content = String(r.content || '').replace(/\s+/g, ' ').trim();
+      const taskTitle = String(r.taskTitle || '').trim();
+      const taskProgress = normalizeProgress(r.taskProgress);
 
       if (!categories.has(categoryName)) {
         categories.set(categoryName, { category: categoryName, hours: 0, modules: new Map() });
@@ -197,7 +227,9 @@ function buildWeeklyTextReport(startStr, endStr) {
       const moduleGroup = categoryGroup.modules.get(moduleName);
       categoryGroup.hours += hours;
       moduleGroup.hours += hours;
-      if (content) moduleGroup.items.push(content);
+      if (content) {
+        moduleGroup.items.push(content + (taskTitle ? '\n      关联任务：' + taskTitle + '（完成度 ' + taskProgress + '%）' : ''));
+      }
     });
     cur.setDate(cur.getDate() + 1);
   }
@@ -276,10 +308,14 @@ const routes = {
       hours: body.hours !== undefined ? Number(body.hours) : calcHours(st, et),
       project: body.project || '', category: body.category || '', content: body.content || '',
       status: body.status || '', note: body.note || '',
-  summary: body.summary || ''
+      summary: body.summary || '',
+      taskId: body.taskId || '',
+      taskTitle: body.taskTitle || '',
+      taskProgress: body.taskId ? normalizeProgress(body.taskProgress) : 0
     };
     records.push(record);
     writeRecords(dateStr, records);
+    applyTaskProgress(record.taskId, record.taskProgress);
     sendJSON(res, { success:true, record }, 201);
   },
 
@@ -290,12 +326,14 @@ const routes = {
     const idx = records.findIndex(r => r.id === body.id);
     if (idx === -1) return sendJSON(res, { error:'未找到' }, 404);
     const r = records[idx];
-    ['startTime','endTime','project','category','content','status','note','summary'].forEach(f => {
+    ['startTime','endTime','project','category','content','status','note','summary','taskId','taskTitle'].forEach(f => {
       if (body[f] !== undefined) r[f] = body[f];
     });
+    if (body.taskProgress !== undefined) r.taskProgress = r.taskId ? normalizeProgress(body.taskProgress) : 0;
     if (body.startTime !== undefined || body.endTime !== undefined) r.hours = calcHours(r.startTime, r.endTime);
     else if (body.hours !== undefined) r.hours = Number(body.hours);
     writeRecords(dateStr, records);
+    applyTaskProgress(r.taskId, r.taskProgress);
     sendJSON(res, { success:true, record:r });
   },
 
@@ -305,6 +343,59 @@ const routes = {
     const filtered = readRecords(dateStr).filter(r => r.id !== body.id);
     if (filtered.length === readRecords(dateStr).length) return sendJSON(res, { error:'未找到' }, 404);
     writeRecords(dateStr, filtered);
+    sendJSON(res, { success:true });
+  },
+
+  'GET /api/tasks': (req, res) => {
+    sendJSON(res, { tasks: loadTasks() });
+  },
+
+  'POST /api/tasks': async (req, res) => {
+    const body = await parseBody(req);
+    const title = String(body.title || '').trim();
+    if (!title) return sendJSON(res, { error:'task title required' }, 400);
+    const progress = normalizeProgress(body.progress);
+    const now = new Date().toISOString();
+    const task = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      title,
+      project: String(body.project || '').trim(),
+      category: String(body.category || '').trim(),
+      description: String(body.description || '').trim(),
+      priority: body.priority === 'urgent' || body.priority === 'important' ? body.priority : 'normal',
+      progress,
+      status: progress === 100 ? 'completed' : 'pending',
+      createdAt: now,
+      updatedAt: now
+    };
+    const tasks = loadTasks();
+    tasks.push(task);
+    saveTasks(tasks);
+    sendJSON(res, { success:true, task }, 201);
+  },
+
+  'PUT /api/tasks': async (req, res) => {
+    const body = await parseBody(req);
+    const tasks = loadTasks();
+    const task = tasks.find(t => t.id === body.id);
+    if (!task) return sendJSON(res, { error:'task not found' }, 404);
+    ['title','project','category','description'].forEach(f => {
+      if (body[f] !== undefined) task[f] = String(body[f] || '').trim();
+    });
+    if (body.priority !== undefined) task.priority = body.priority === 'urgent' || body.priority === 'important' ? body.priority : 'normal';
+    if (body.progress !== undefined) task.progress = normalizeProgress(body.progress);
+    task.status = task.progress === 100 ? 'completed' : 'pending';
+    task.updatedAt = new Date().toISOString();
+    saveTasks(tasks);
+    sendJSON(res, { success:true, task });
+  },
+
+  'DELETE /api/tasks': async (req, res) => {
+    const body = await parseBody(req);
+    const tasks = loadTasks();
+    const filtered = tasks.filter(t => t.id !== body.id);
+    if (filtered.length === tasks.length) return sendJSON(res, { error:'task not found' }, 404);
+    saveTasks(filtered);
     sendJSON(res, { success:true });
   },
 
@@ -394,7 +485,10 @@ const routes = {
         summary: r.summary || '',
         project: r.project || '',
         status: r.status || '',
-        content: r.content || ''
+        content: r.content || '',
+        taskId: r.taskId || '',
+        taskTitle: r.taskTitle || '',
+        taskProgress: r.taskProgress || 0
       });
       if (r.status) groups[cat].statuses.add(r.status);
     });
@@ -424,7 +518,10 @@ const routes = {
         project: r.project || '',
         summary: r.summary || '',
         status: r.status || '',
-        content: r.content || ''
+        content: r.content || '',
+        taskId: r.taskId || '',
+        taskTitle: r.taskTitle || '',
+        taskProgress: r.taskProgress || 0
       });
       if (r.status) groups[cat].statuses.add(r.status);
     });

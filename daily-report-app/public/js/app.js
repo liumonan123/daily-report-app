@@ -124,8 +124,144 @@ async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
   return res.json();
 }
+var tasks = [];
+var editingTaskId = null;
+
+function nearestProgress(value) {
+  return [0, 25, 50, 75, 100].reduce(function(best, item) {
+    return Math.abs(item - value) < Math.abs(best - value) ? item : best;
+  }, 0);
+}
+
+function setProgressSlider(slider, value, snapping) {
+  if (!slider) return;
+  var v = Math.max(0, Math.min(100, Number(value) || 0));
+  if (snapping) {
+    v = nearestProgress(v);
+    slider.classList.add('is-snapping');
+    setTimeout(function() { slider.classList.remove('is-snapping'); }, 420);
+  }
+  slider.dataset.value = String(v);
+  slider.querySelector('.progress-slider-fill').style.width = v + '%';
+  slider.querySelector('.progress-slider-thumb').style.left = v + '%';
+  slider.querySelector('.progress-slider-value').textContent = Math.round(v) + '%';
+}
+
+function getProgressSliderValue(id) {
+  return nearestProgress(document.getElementById(id).dataset.value || 0);
+}
+
+function initProgressSlider(id) {
+  var slider = document.getElementById(id);
+  if (!slider) return;
+  var dragging = false;
+  function setFromEvent(e, snapping) {
+    var rail = slider.querySelector('.progress-slider-rail');
+    var rect = rail.getBoundingClientRect();
+    var percent = rect.width ? (e.clientX - rect.left) / rect.width * 100 : 0;
+    setProgressSlider(slider, percent, snapping);
+  }
+  slider.addEventListener('pointerdown', function(e) {
+    dragging = true;
+    slider.setPointerCapture(e.pointerId);
+    setFromEvent(e, false);
+  });
+  slider.addEventListener('pointermove', function(e) {
+    if (dragging) setFromEvent(e, false);
+  });
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    setFromEvent(e, true);
+  }
+  slider.addEventListener('pointerup', endDrag);
+  slider.addEventListener('pointercancel', endDrag);
+  setProgressSlider(slider, slider.dataset.value || 0, true);
+}
+
+function taskLabel(task) {
+  return task.title + (task.progress ? '（' + task.progress + '%）' : '');
+}
+
+function selectedTask() {
+  var id = document.getElementById('inputTask').value;
+  return tasks.find(function(t) { return t.id === id; }) || null;
+}
+
+function renderTaskOptions() {
+  var sel = document.getElementById('inputTask');
+  if (!sel) return;
+  var old = sel.value;
+  var pending = tasks.filter(function(t) { return t.status !== 'completed'; });
+  sel.innerHTML = '<option value="">不关联任务</option>' + pending.map(function(t) {
+    return '<option value="' + escapeHtml(t.id) + '">' + escapeHtml(taskLabel(t)) + '</option>';
+  }).join('');
+  if (pending.some(function(t) { return t.id === old; })) sel.value = old;
+}
+
+async function loadTasks() {
+  try {
+    var d = await api('/api/tasks');
+    tasks = d.tasks || [];
+    renderTaskOptions();
+    renderTasks();
+  } catch(e) { console.log(e); }
+}
+
+function renderTasks() {
+  var dash = document.getElementById('taskDashboard');
+  if (!dash) return;
+  var total = tasks.length;
+  var done = tasks.filter(function(t) { return t.status === 'completed'; }).length;
+  var pending = total - done;
+  var important = tasks.filter(function(t) { return t.priority === 'important'; }).length;
+  var urgent = tasks.filter(function(t) { return t.priority === 'urgent'; }).length;
+  dash.innerHTML = [
+    ['总任务数', total],
+    ['未完成', pending],
+    ['已完成', done],
+    ['重要任务', important],
+    ['紧急任务', urgent]
+  ].map(function(item) {
+    return '<div class="task-stat"><div class="task-stat-value">' + item[1] + '</div><div class="task-stat-label">' + item[0] + '</div></div>';
+  }).join('');
+
+  renderTaskList('pendingTaskList', tasks.filter(function(t) { return t.status !== 'completed'; }));
+  renderTaskList('completedTaskList', tasks.filter(function(t) { return t.status === 'completed'; }));
+}
+
+function priorityText(value) {
+  return value === 'urgent' ? '紧急' : (value === 'important' ? '重要' : '普通');
+}
+
+function renderTaskList(id, list) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-state"><p>暂无任务</p></div>';
+    return;
+  }
+  el.innerHTML = list.map(function(t) {
+    return '<div class="task-item">' +
+      '<div class="task-main">' +
+        '<div class="task-title">' + escapeHtml(t.title) + '</div>' +
+        '<div class="task-meta">' +
+          (t.project ? '<span>' + escapeHtml(t.project) + '</span>' : '') +
+          (t.category ? '<span>' + escapeHtml(t.category) + '</span>' : '') +
+          '<span>' + priorityText(t.priority) + '</span>' +
+          '<span>' + (t.progress || 0) + '%</span>' +
+        '</div>' +
+        (t.description ? '<div class="task-desc">' + escapeHtml(t.description) + '</div>' : '') +
+      '</div>' +
+      '<div class="record-actions">' +
+        '<button class="btn-icon" onclick="editTask(\'' + t.id + '\')" title="编辑">&#9998;</button>' +
+        '<button class="btn-icon danger" onclick="deleteTask(\'' + t.id + '\')" title="删除">&#10005;</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
  // ===== Tab 切换（1秒滑入滑出） =====
-var tabOrder = ['entry','daily','weekly','text','settings'];
+var tabOrder = ['entry','daily','weekly','text','tasks','settings'];
 var tabSwitching = false;
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', function() {
@@ -185,7 +321,8 @@ setTimeout(function() {
 if (tabName === 'daily') renderDailySummary();
       else if (tabName === 'weekly') renderWeeklySummary();
       else if (tabName === 'text') renderTextReport();
-      else if (tabName === 'entry') { loadEntryRecords(); loadProjects(); loadCategories();
+      else if (tabName === 'tasks') loadTasks();
+      else if (tabName === 'entry') { loadEntryRecords(); loadProjects(); loadCategories(); loadTasks();
         var tc = document.getElementById('todayRecordCard');
         if (tc) tc.style.display = ''; }
 
@@ -257,6 +394,10 @@ function updateHoursDisplay() {
 }
 document.getElementById('inputStart').addEventListener('change', updateHoursDisplay);
 document.getElementById('inputEnd').addEventListener('change', updateHoursDisplay);
+document.getElementById('inputTask').addEventListener('change', function() {
+  var task = selectedTask();
+  setProgressSlider(document.getElementById('inputTaskProgress'), task ? task.progress : 0, true);
+});
 
 // ===== 日报填写 =====
 let entryDate = todayStr();
@@ -310,6 +451,8 @@ document.getElementById('btnAddRecord').addEventListener('click', async () => {
   const status = document.getElementById('inputStatus').value;
   const note = document.getElementById('inputNote').value.trim();
   const summary = document.getElementById('inputSummary').value.trim();
+  const task = selectedTask();
+  const taskProgress = task ? getProgressSliderValue('inputTaskProgress') : 0;
 
   if (!project) { alert('Please enter project'); return; }
   if (!category) { alert('Please enter category'); return; }
@@ -320,14 +463,20 @@ document.getElementById('btnAddRecord').addEventListener('click', async () => {
   try {
     await api('/api/records', { method:'POST', body: JSON.stringify({
       date: entryInput.value, startTime: start, endTime: end,
-      project, category, content, status, note, summary
+      project, category, content, status, note, summary,
+      taskId: task ? task.id : '',
+      taskTitle: task ? task.title : '',
+      taskProgress
     })});
     document.getElementById('inputContent').value = '';
     document.getElementById('inputSummary').value = '';
     document.getElementById('inputNote').value = '';
+    document.getElementById('inputTask').value = '';
+    setProgressSlider(document.getElementById('inputTaskProgress'), 0, true);
     await loadEntryRecords();
     await loadProjects();
     await loadCategories();
+    await loadTasks();
   } catch(e) { alert('Add failed'); }
 });
 
@@ -452,6 +601,7 @@ async function renderDailySummary(slideDir) {
         var contentHtml = lines.length ? lines.map(function(line) {
           return '<div class="daily-work-content-line">' + escapeHtml(line) + '</div>';
         }).join('') : '<div class="daily-work-content-line">（无工作内容）</div>';
+        var taskHtml = obj.taskTitle ? '<div class="daily-work-content-line">关联任务：' + escapeHtml(obj.taskTitle) + '（完成度 ' + (obj.taskProgress || 0) + '%）</div>' : '';
         var statusClass = obj.status === '已完成' ? ' is-done' : (obj.status ? ' is-active' : '');
         return '<article class="daily-work-item" style="animation-delay:' + ((i * 0.04) + (idx * 0.03)) + 's">' +
           '<div class="daily-work-time">' +
@@ -464,7 +614,7 @@ async function renderDailySummary(slideDir) {
               (obj.project ? '<span class="daily-work-pill">' + escapeHtml(obj.project) + '</span>' : '') +
               (obj.status ? '<span class="daily-work-status' + statusClass + '">' + escapeHtml(obj.status) + '</span>' : '') +
             '</div>' +
-            '<div class="daily-work-content">' + contentHtml + '</div>' +
+            '<div class="daily-work-content">' + taskHtml + contentHtml + '</div>' +
           '</div>' +
         '</article>';
       }).join('');
@@ -561,6 +711,61 @@ async function renderWeeklySummary(slideDir) {
 loadEntryRecords();
 loadProjects();
 loadCategories();
+loadTasks();
+initProgressSlider('inputTaskProgress');
+initProgressSlider('taskProgress');
+
+document.getElementById('btnSaveTask').addEventListener('click', async function() {
+  var title = document.getElementById('taskTitle').value.trim();
+  if (!title) { alert('请输入任务标题'); return; }
+  var body = {
+    id: editingTaskId,
+    title: title,
+    project: document.getElementById('taskProject').value.trim(),
+    category: document.getElementById('taskCategory').value.trim(),
+    description: document.getElementById('taskDescription').value.trim(),
+    priority: document.getElementById('taskPriority').value,
+    progress: getProgressSliderValue('taskProgress')
+  };
+  await api('/api/tasks', { method: editingTaskId ? 'PUT' : 'POST', body: JSON.stringify(body) });
+  cancelTaskEdit();
+  await loadTasks();
+});
+
+document.getElementById('btnCancelTaskEdit').addEventListener('click', cancelTaskEdit);
+
+function cancelTaskEdit() {
+  editingTaskId = null;
+  document.getElementById('taskFormTitle').textContent = '新增任务';
+  document.getElementById('taskTitle').value = '';
+  document.getElementById('taskProject').value = '';
+  document.getElementById('taskCategory').value = '';
+  document.getElementById('taskDescription').value = '';
+  document.getElementById('taskPriority').value = 'normal';
+  setProgressSlider(document.getElementById('taskProgress'), 0, true);
+  document.getElementById('btnCancelTaskEdit').style.display = 'none';
+}
+
+function editTask(id) {
+  var task = tasks.find(function(t) { return t.id === id; });
+  if (!task) return;
+  editingTaskId = id;
+  document.getElementById('taskFormTitle').textContent = '修改任务';
+  document.getElementById('taskTitle').value = task.title || '';
+  document.getElementById('taskProject').value = task.project || '';
+  document.getElementById('taskCategory').value = task.category || '';
+  document.getElementById('taskDescription').value = task.description || '';
+  document.getElementById('taskPriority').value = task.priority || 'normal';
+  setProgressSlider(document.getElementById('taskProgress'), task.progress || 0, true);
+  document.getElementById('btnCancelTaskEdit').style.display = '';
+  document.getElementById('taskFormTitle').scrollIntoView({ behavior:'smooth' });
+}
+
+async function deleteTask(id) {
+  if (!confirm('确认删除该任务？')) return;
+  await api('/api/tasks', { method:'DELETE', body: JSON.stringify({ id: id }) });
+  await loadTasks();
+}
 
 // Edit mode
 var eid=null;
@@ -582,6 +787,15 @@ document.getElementById('inputContent').value=rec.content||'';
 document.getElementById('inputSummary').value=rec.summary||'';
 document.getElementById('inputStatus').value=rec.status||'已完成';
 document.getElementById('inputNote').value=rec.note||'';
+await loadTasks();
+if(rec.taskId){
+var sel=document.getElementById('inputTask');
+if(!tasks.some(function(t){return t.id===rec.taskId;})){
+sel.innerHTML += '<option value="'+escapeHtml(rec.taskId)+'">'+escapeHtml(rec.taskTitle||'历史任务')+'</option>';
+}
+sel.value=rec.taskId;
+}
+setProgressSlider(document.getElementById('inputTaskProgress'), rec.taskProgress||0, true);
 }
 }catch(e){console.log(e);}
 updateHoursDisplay();eid=id;eel=el;
@@ -595,6 +809,8 @@ eid=null;eel=null;
 document.getElementById('inputContent').value='';
 document.getElementById('inputProject').value='';
 document.getElementById('inputNote').value='';
+document.getElementById('inputTask').value='';
+setProgressSlider(document.getElementById('inputTaskProgress'), 0, true);
 document.getElementById('btnAddRecord').disabled=false;
 document.getElementById('btnModifyRecord').style.display='none';
 document.getElementById('btnCancelEdit').style.display='none';
@@ -610,11 +826,13 @@ var ct=document.getElementById('inputContent').value.trim();
 var sts=document.getElementById('inputStatus').value;
 var nt=document.getElementById('inputNote').value.trim();
 var sum=document.getElementById('inputSummary').value.trim();
+var task=selectedTask();
+var taskProgress=task?getProgressSliderValue('inputTaskProgress'):0;
 if(!project){alert('Please enter project');return}
 if(!cat){alert('Please enter category');return}
 if(!ct){alert('input ct');return}
 if(!sum){alert('请输入相关模块');return}
-api('/api/records',{method:'PUT',body:JSON.stringify({id:eid,date:entryDate,startTime:st,endTime:et,project:project,category:cat,content:ct,status:sts,note:nt,summary:sum})}).then(function(){cancelEdit();loadEntryRecords();loadProjects();loadCategories();});
+api('/api/records',{method:'PUT',body:JSON.stringify({id:eid,date:entryDate,startTime:st,endTime:et,project:project,category:cat,content:ct,status:sts,note:nt,summary:sum,taskId:task?task.id:'',taskTitle:task?task.title:'',taskProgress:taskProgress})}).then(function(){cancelEdit();loadEntryRecords();loadProjects();loadCategories();loadTasks();});
 }
 
 document.getElementById('btnModifyRecord').addEventListener('click',updateRecord);

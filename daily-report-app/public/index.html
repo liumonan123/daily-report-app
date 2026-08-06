@@ -50,6 +50,7 @@
     <button class="pill-tab-btn tab-btn" data-tab="daily">日报统计</button>
     <button class="pill-tab-btn tab-btn" data-tab="weekly">周报统计</button>
     <button class="pill-tab-btn tab-btn" data-tab="text">文字周报</button>
+    <button class="pill-tab-btn tab-btn" data-tab="tasks">待办任务池</button>
     <button class="pill-tab-btn tab-btn" data-tab="settings">设置</button>
   </div>
   <div class="pill-nav-right">
@@ -71,6 +72,7 @@
     <button class="pill-tab-btn tab-btn" data-tab="daily">日报统计</button>
     <button class="pill-tab-btn tab-btn" data-tab="weekly">周报统计</button>
     <button class="pill-tab-btn tab-btn" data-tab="text">文字周报</button>
+    <button class="pill-tab-btn tab-btn" data-tab="tasks">待办任务池</button>
     <button class="pill-tab-btn tab-btn" data-tab="settings">设置</button>
   </div>
 
@@ -132,6 +134,27 @@
           <label>相关模块</label>
           <input type="text" id="inputSummary" list="summaryList" placeholder="如: 开发UI报表、纸重计算器...">
           <datalist id="summaryList"></datalist>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:1">
+          <label>关联任务</label>
+          <select id="inputTask">
+            <option value="">不关联任务</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:1">
+          <label>任务完成度</label>
+          <div class="progress-slider" id="inputTaskProgress" data-value="0" tabindex="0">
+            <div class="progress-slider-rail">
+              <div class="progress-slider-fill"></div>
+              <span class="progress-tick" style="left:25%"></span>
+              <span class="progress-tick" style="left:50%"></span>
+              <span class="progress-tick" style="left:75%"></span>
+              <span class="progress-slider-thumb"></span>
+            </div>
+            <div class="progress-slider-value">0%</div>
+          </div>
         </div>
       </div>
       <div class="form-row">
@@ -205,6 +228,79 @@
         <button class="btn btn-secondary" id="btnCopyText">复制</button>
       </div>
       <textarea id="textContent" style="width:100%;min-height:300px;padding:16px;border:1px solid var(--border);border-radius:8px;font-family:'Microsoft YaHei','微软雅黑',system-ui,sans-serif;font-size:16px;line-height:1.8;background:var(--bg-primary);color:var(--text-primary);resize:vertical;outline:none" placeholder="选择周次查看周报"></textarea>
+    </div>
+  </div>
+
+  <div id="view-tasks" class="tab-content">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">任务概览</span>
+      </div>
+      <div class="task-dashboard" id="taskDashboard"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" id="taskFormTitle">新增任务</span>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>任务标题</label>
+          <input type="text" id="taskTitle" placeholder="输入需要跟踪的任务">
+        </div>
+        <div class="form-group">
+          <label>工作项目</label>
+          <input type="text" id="taskProject" list="projectList" placeholder="输入或选择">
+        </div>
+        <div class="form-group">
+          <label>工作分类</label>
+          <input type="text" id="taskCategory" list="categoryList" placeholder="输入或选择">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:1">
+          <label>重要程度</label>
+          <select id="taskPriority">
+            <option value="normal">普通</option>
+            <option value="important">重要</option>
+            <option value="urgent">紧急</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:2">
+          <label>完成度</label>
+          <div class="progress-slider" id="taskProgress" data-value="0" tabindex="0">
+            <div class="progress-slider-rail">
+              <div class="progress-slider-fill"></div>
+              <span class="progress-tick" style="left:25%"></span>
+              <span class="progress-tick" style="left:50%"></span>
+              <span class="progress-tick" style="left:75%"></span>
+              <span class="progress-slider-thumb"></span>
+            </div>
+            <div class="progress-slider-value">0%</div>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:1">
+          <label>任务说明</label>
+          <textarea id="taskDescription" rows="2" placeholder="记录任务背景、口径或当前阻塞点"></textarea>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button class="btn btn-secondary" id="btnCancelTaskEdit" style="display:none">取消修改</button>
+        <button class="btn btn-primary" id="btnSaveTask">保存任务</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">未完成任务</span>
+      </div>
+      <div id="pendingTaskList" class="task-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">已完成任务</span>
+      </div>
+      <div id="completedTaskList" class="task-list"></div>
     </div>
   </div>
 
