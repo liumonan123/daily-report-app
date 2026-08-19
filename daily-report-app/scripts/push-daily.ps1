@@ -1,5 +1,5 @@
-# 日报推送脚本（每日 8:30 自动运行）
-# 服务刚启动时可能晚于计划任务几秒，先等待本地服务就绪再推送。
+# Daily push script, scheduled for 08:30.
+# The server may start at the same time as the task, so wait until it is ready.
 $root = Resolve-Path "$PSScriptRoot\.."
 $logPath = Join-Path $root 'server.log'
 $dailyUrl = 'http://localhost:3456/api/push/daily'
@@ -34,7 +34,7 @@ try {
     }
 
     if (-not $ready) {
-        throw '日报服务在等待 60 秒后仍未就绪'
+        throw 'Daily report service was not ready after waiting 60 seconds'
     }
 
     $r = Invoke-RestMethod -Uri $dailyUrl -Method GET -TimeoutSec 30

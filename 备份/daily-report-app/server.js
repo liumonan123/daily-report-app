@@ -1,4 +1,4 @@
-﻿const http = require('http');
+const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
@@ -16,6 +16,7 @@ if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 const CATEGORIES_FILE = path.join(DATA_DIR, '_categories.json');
 const DEFAULT_CATEGORIES = ['处理反馈问题', '总结和文档', '会议', '重点工作', '其他'];
 const PROJECTS_FILE = path.join(DATA_DIR, '_projects.json');
+const TASKS_FILE = path.join(DATA_DIR, '_tasks.json');
 const DEFAULT_PROJECTS = ['JM', '公司内部'];
 
 function loadCategories() {
@@ -31,6 +32,33 @@ function loadProjects() {
 }
 function saveProjects(projects) {
   fs.writeFileSync(PROJECTS_FILE, JSON.stringify({ projects }, null, 2), 'utf8');
+}
+function normalizeProgress(value) {
+  const n = Number(value);
+  if (![0, 25, 50, 75, 100].includes(n)) return 0;
+  return n;
+}
+function loadTasks() {
+  try {
+    const data = JSON.parse(fs.readFileSync(TASKS_FILE, 'utf8'));
+    return Array.isArray(data.tasks) ? data.tasks : [];
+  } catch {
+    return [];
+  }
+}
+function saveTasks(tasks) {
+  fs.writeFileSync(TASKS_FILE, JSON.stringify({ tasks }, null, 2), 'utf8');
+}
+function applyTaskProgress(taskId, progress) {
+  if (!taskId) return null;
+  const tasks = loadTasks();
+  const task = tasks.find(t => t.id === taskId);
+  if (!task) return null;
+  task.progress = normalizeProgress(progress);
+  task.status = task.progress === 100 ? 'completed' : 'pending';
+  task.updatedAt = new Date().toISOString();
+  saveTasks(tasks);
+  return task;
 }
 function getAllCategoriesFromRecords() {
   const cats = new Set();
@@ -148,8 +176,93 @@ function formatDailyForPush(dateStr, summary, grandTotal) {
   c += '| 工作分类 | 用时(h) | 进展 |\n|---------|--------|------|\n';
   summary.forEach(s => { c += '| '+s.category+' | '+s.totalHours+' | '+s.statuses.join(', ')+' |\n'; });
   c += '\n**工作明细:**\n';
-  summary.forEach(s => { s.items.forEach(item => { c += '- '+s.category+': '+item+'\n'; }); });
+  summary.forEach(s => {
+    s.items.forEach(item => {
+      let detail = String(item || '').trim();
+      if (item && typeof item === 'object') {
+        const moduleName = item.summary || s.category;
+        detail = [
+          item.timeStr ? '['+item.timeStr+']' : '',
+          item.project || '',
+          item.status || '',
+          item.content || ''
+        ].filter(Boolean).join(' | ');
+        c += '- '+moduleName+(detail ? ': '+detail : '')+'\n';
+      } else {
+        c += '- '+s.category+(detail ? ': '+detail : '')+'\n';
+      }
+    });
+  });
   return { title:label+' 工作日报', content:c };
+}
+
+function buildWeeklyTextReport(startStr, endStr) {
+  const weekDays = [];
+  const categories = new Map();
+  let cur = new Date(startStr);
+  const endD = new Date(endStr);
+
+  while (cur <= endD) {
+    const ds = formatDate(cur);
+    weekDays.push(ds);
+    readRecords(ds).forEach(r => {
+      const summary = String(r.summary || '').trim();
+      const category = String(r.category || '').trim();
+      const moduleName = summary || '未分类';
+      const categoryName = category || '未分类';
+      const content = String(r.content || '').replace(/\s+/g, ' ').trim();
+      const taskTitle = String(r.taskTitle || '').trim();
+      const taskProgress = normalizeProgress(r.taskProgress);
+
+      if (!categories.has(categoryName)) {
+        categories.set(categoryName, { category: categoryName, hours: 0, modules: new Map() });
+      }
+
+      const categoryGroup = categories.get(categoryName);
+      if (!categoryGroup.modules.has(moduleName)) {
+        categoryGroup.modules.set(moduleName, { module: moduleName, hours: 0, items: [] });
+      }
+
+      const hours = Number(r.hours || 0);
+      const moduleGroup = categoryGroup.modules.get(moduleName);
+      categoryGroup.hours += hours;
+      moduleGroup.hours += hours;
+      if (content) {
+        moduleGroup.items.push(content + (taskTitle ? '\n      关联任务：' + taskTitle + '（完成度 ' + taskProgress + '%）' : ''));
+      }
+    });
+    cur.setDate(cur.getDate() + 1);
+  }
+
+  const items = [...categories.values()].map(category => ({
+    category: category.category,
+    hours: Math.round(category.hours * 100) / 100,
+    modules: [...category.modules.values()].map(group => ({
+      module: group.module,
+      hours: Math.round(group.hours * 100) / 100,
+      items: group.items
+    }))
+  }));
+  const total = Math.round(items.reduce((s, item) => s + item.hours, 0) * 100) / 100;
+  const dt = new Date(startStr);
+  const label = (dt.getMonth() + 1) + '月第' + getWeekNumber(dt) + '周周报';
+  let text = label + '\n';
+  text += '----------------------------------------\n';
+
+  items.forEach(category => {
+    text += '工作分类：' + category.category + '（' + category.hours + 'h）\n';
+    category.modules.forEach(module => {
+      text += '  相关模块：' + module.module + '（' + module.hours + 'h）\n';
+      const contents = module.items.length ? module.items : ['（无工作内容）'];
+      contents.forEach(content => {
+        text += '    - ' + content + '\n';
+      });
+    });
+    text += '\n';
+  });
+
+  text += '总计: ' + total + 'h';
+  return { text, items, total, weekDays };
 }
 
 // ===== 数据读写 =====
@@ -195,10 +308,14 @@ const routes = {
       hours: body.hours !== undefined ? Number(body.hours) : calcHours(st, et),
       project: body.project || '', category: body.category || '', content: body.content || '',
       status: body.status || '', note: body.note || '',
-  summary: body.summary || ''
+      summary: body.summary || '',
+      taskId: body.taskId || '',
+      taskTitle: body.taskTitle || '',
+      taskProgress: body.taskId ? normalizeProgress(body.taskProgress) : 0
     };
     records.push(record);
     writeRecords(dateStr, records);
+    applyTaskProgress(record.taskId, record.taskProgress);
     sendJSON(res, { success:true, record }, 201);
   },
 
@@ -209,12 +326,14 @@ const routes = {
     const idx = records.findIndex(r => r.id === body.id);
     if (idx === -1) return sendJSON(res, { error:'未找到' }, 404);
     const r = records[idx];
-    ['startTime','endTime','project','category','content','status','note','summary'].forEach(f => {
+    ['startTime','endTime','project','category','content','status','note','summary','taskId','taskTitle'].forEach(f => {
       if (body[f] !== undefined) r[f] = body[f];
     });
+    if (body.taskProgress !== undefined) r.taskProgress = r.taskId ? normalizeProgress(body.taskProgress) : 0;
     if (body.startTime !== undefined || body.endTime !== undefined) r.hours = calcHours(r.startTime, r.endTime);
     else if (body.hours !== undefined) r.hours = Number(body.hours);
     writeRecords(dateStr, records);
+    applyTaskProgress(r.taskId, r.taskProgress);
     sendJSON(res, { success:true, record:r });
   },
 
@@ -224,6 +343,59 @@ const routes = {
     const filtered = readRecords(dateStr).filter(r => r.id !== body.id);
     if (filtered.length === readRecords(dateStr).length) return sendJSON(res, { error:'未找到' }, 404);
     writeRecords(dateStr, filtered);
+    sendJSON(res, { success:true });
+  },
+
+  'GET /api/tasks': (req, res) => {
+    sendJSON(res, { tasks: loadTasks() });
+  },
+
+  'POST /api/tasks': async (req, res) => {
+    const body = await parseBody(req);
+    const title = String(body.title || '').trim();
+    if (!title) return sendJSON(res, { error:'task title required' }, 400);
+    const progress = normalizeProgress(body.progress);
+    const now = new Date().toISOString();
+    const task = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      title,
+      project: String(body.project || '').trim(),
+      category: String(body.category || '').trim(),
+      description: String(body.description || '').trim(),
+      priority: body.priority === 'urgent' || body.priority === 'important' ? body.priority : 'normal',
+      progress,
+      status: progress === 100 ? 'completed' : 'pending',
+      createdAt: now,
+      updatedAt: now
+    };
+    const tasks = loadTasks();
+    tasks.push(task);
+    saveTasks(tasks);
+    sendJSON(res, { success:true, task }, 201);
+  },
+
+  'PUT /api/tasks': async (req, res) => {
+    const body = await parseBody(req);
+    const tasks = loadTasks();
+    const task = tasks.find(t => t.id === body.id);
+    if (!task) return sendJSON(res, { error:'task not found' }, 404);
+    ['title','project','category','description'].forEach(f => {
+      if (body[f] !== undefined) task[f] = String(body[f] || '').trim();
+    });
+    if (body.priority !== undefined) task.priority = body.priority === 'urgent' || body.priority === 'important' ? body.priority : 'normal';
+    if (body.progress !== undefined) task.progress = normalizeProgress(body.progress);
+    task.status = task.progress === 100 ? 'completed' : 'pending';
+    task.updatedAt = new Date().toISOString();
+    saveTasks(tasks);
+    sendJSON(res, { success:true, task });
+  },
+
+  'DELETE /api/tasks': async (req, res) => {
+    const body = await parseBody(req);
+    const tasks = loadTasks();
+    const filtered = tasks.filter(t => t.id !== body.id);
+    if (filtered.length === tasks.length) return sendJSON(res, { error:'task not found' }, 404);
+    saveTasks(filtered);
     sendJSON(res, { success:true });
   },
 
@@ -310,9 +482,13 @@ const routes = {
       const ts = r.startTime&&r.endTime ? r.startTime+'-'+r.endTime : '';
       groups[cat].items.push({
         timeStr: ts,
+        summary: r.summary || '',
         project: r.project || '',
         status: r.status || '',
-        content: r.content || ''
+        content: r.content || '',
+        taskId: r.taskId || '',
+        taskTitle: r.taskTitle || '',
+        taskProgress: r.taskProgress || 0
       });
       if (r.status) groups[cat].statuses.add(r.status);
     });
@@ -338,9 +514,14 @@ const routes = {
       const ts = r.startTime&&r.endTime ? r.startTime+'-'+r.endTime : '';
       groups[cat].items.push({
         timeStr: ts,
+        hours: r.hours || 0,
         project: r.project || '',
+        summary: r.summary || '',
         status: r.status || '',
-        content: r.content || ''
+        content: r.content || '',
+        taskId: r.taskId || '',
+        taskTitle: r.taskTitle || '',
+        taskProgress: r.taskProgress || 0
       });
       if (r.status) groups[cat].statuses.add(r.status);
     });
@@ -380,25 +561,7 @@ const routes = {
   'GET /api/weekly-text': (req, res, parsed) => {
     var ss=parsed.query.start||'',es=parsed.query.end||'';
     if(!ss||!es)return sendJSON(res,{error:'need start and end'},400);
-    var wd=[];var bd={};var cur=new Date(ss);var endD=new Date(es);
-    while(cur<=endD){var ds=formatDate(cur);wd.push(ds);bd[ds]=readRecords(ds);cur.setDate(cur.getDate()+1);}
-    var gp={};
-    wd.forEach(function(ds){(bd[ds]||[]).forEach(function(r){
-      var k=r.summary||r.category||'(\u672a\u5206\u7c7b)';
-      if(!gp[k])gp[k]={hours:0,status:''};
-      gp[k].hours+=r.hours;if(r.status)gp[k].status=r.status;
-    });});
-    var it=Object.entries(gp).map(function(e){
-      var k=e[0];var d=e[1];
-      return{summary:k,status:d.status,hours:Math.round(d.hours*100)/100};
-    }).sort(function(a,b){return b.hours-a.hours;});
-    var total=it.reduce(function(s,i){return s+i.hours;},0);
-    var dt=new Date(ss);
-    var label=(dt.getMonth()+1)+'\u6708\u7b2c'+getWeekNumber(dt)+'\u5468\u5468\u62a5';
-    var text=label+'\n\n';
-    it.forEach(function(item,i){text+=item.summary+' + '+item.hours+'h + '+item.status+'\n';});
-    text+='\n\u603b\u8ba1: '+Math.round(total*100)/100+'h';
-    sendJSON(res,{text:text,items:it,total:Math.round(total*100)/100});
+    sendJSON(res,buildWeeklyTextReport(ss,es));
   },
 
   'GET /api/push/weekly': async (req, res) => {
@@ -408,16 +571,8 @@ const routes = {
     const lastMon = new Date(now); lastMon.setDate(now.getDate() - (day === 0 ? 6 : day - 1) - 7);
     const lastSat = new Date(lastMon); lastSat.setDate(lastMon.getDate() + 5);
     const startStr = formatDate(lastMon); const endStr = formatDate(lastSat);
-    var wd=[];var bd={};var cur=new Date(startStr);
-    while(cur<=lastSat){var ds=formatDate(cur);wd.push(ds);bd[ds]=readRecords(ds);cur.setDate(cur.getDate()+1);}
-    const gp={};
-    wd.forEach(function(ds){(bd[ds]||[]).forEach(function(r){var k=r.summary||r.category||'(\u672a\u5206\u7c7b)';if(!gp[k])gp[k]={h:0,status:''};gp[k].h+=r.hours;if(r.status)gp[k].status=r.status;});});
-    var it=Object.entries(gp).map(function(e){var k=e[0];var d=e[1];return{summary:k,status:d.status,hours:Math.round(d.h*100)/100};}).sort(function(a,b){return b.hours-a.hours;});
-    const total=it.reduce(function(s,i){return s+i.hours;},0);
-    const lb=(lastMon.getMonth()+1)+'\u6708\u7b2c'+getWeekNumber(lastMon)+'\u5468\u5468\u62a5';
-    var text=lb+'\n\n';
-    it.forEach(function(item,i){text+=item.summary+' + '+item.hours+'h + '+item.status+'\n';});
-    text+='\n\u603b\u8ba1: '+Math.round(total*100)/100+'h';
+    const report = buildWeeklyTextReport(startStr,endStr);
+    const text = report.text;
     const title='\ud83d\udccb \u4e0a\u5468\u5468\u62a5\u5df2\u751f\u6210';
     const content='\u70b9\u51fb\u67e5\u770b\uff1a[\u6253\u5f00\u65e5\u62a5\u5de5\u5177](http://localhost:3456)\n\n'+text;
     const pushResult = await sendPush(cfg, title, content);

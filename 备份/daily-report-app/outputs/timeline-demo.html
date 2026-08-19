@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日报填写时间轴演示</title>
+  <style>
+    :root {
+      --bg: #eef1ea;
+      --panel: rgba(255, 255, 255, 0.88);
+      --panel-strong: #ffffff;
+      --text: #243126;
+      --muted: #657066;
+      --line: rgba(47, 111, 79, 0.14);
+      --accent: #2f6f4f;
+      --green: #2f6f4f;
+      --blue: #356cb8;
+      --amber: #a56a2a;
+      --red: #b95252;
+      --purple: #7259a7;
+      --radius: 8px;
+      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 1440px;
+      height: 960px;
+      overflow: hidden;
+      color: var(--text);
+      background:
+        linear-gradient(145deg, rgba(47, 111, 79, 0.10), transparent 36%),
+        linear-gradient(315deg, rgba(166, 126, 62, 0.10), transparent 40%),
+        var(--bg);
+    }
+
+    .shell {
+      position: relative;
+      height: 100%;
+      padding: 28px;
+    }
+
+    .sidebar {
+      position: absolute;
+      left: 28px;
+      top: 28px;
+      bottom: 28px;
+      width: 232px;
+      padding: 22px 18px;
+      border: 1px solid rgba(47, 111, 79, 0.12);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: var(--accent);
+      font-size: 16px;
+    }
+
+    .nav button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .nav .active {
+      background: #ffffff;
+      color: var(--accent);
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(47, 111, 79, 0.08);
+    }
+
+    .main {
+      position: absolute;
+      left: 292px;
+      right: 28px;
+      top: 28px;
+      bottom: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .topbar {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border: 1px solid rgba(47, 111, 79, 0.12);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .date-pill {
+      padding: 8px 14px;
+      border: 1px solid rgba(47, 111, 79, 0.14);
+      border-radius: 999px;
+      color: var(--muted);
+      background: #fff;
+      font-size: 15px;
+    }
+
+    .content {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.22fr) minmax(360px, 0.78fr);
+      gap: 18px;
+      min-height: 0;
+    }
+
+    .card {
+      border: 1px solid rgba(47, 111, 79, 0.14);
+      border-radius: 16px;
+      background: var(--panel);
+      box-shadow: 0 18px 45px rgba(36, 49, 38, 0.08);
+      min-height: 0;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .count {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .form {
+      padding: 22px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 150px;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .row.two { grid-template-columns: 1fr 1fr; }
+    .field label {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      border: 1px solid rgba(47, 111, 79, 0.16);
+      border-radius: var(--radius);
+      background: #fbfcf9;
+      padding: 11px 12px;
+      font-size: 17px;
+      color: var(--text);
+    }
+
+    .textarea {
+      height: 116px;
+      line-height: 1.55;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: var(--radius);
+      padding: 11px 20px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .btn.secondary {
+      color: var(--text);
+      background: #fff;
+      border: 1px solid rgba(47, 111, 79, 0.13);
+    }
+
+    .btn.primary {
+      color: #fff;
+      background: var(--accent);
+    }
+
+    .timeline-panel {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .timeline {
+      position: relative;
+      padding: 28px 24px 28px 98px;
+      height: calc(100% - 58px);
+    }
+
+    .axis {
+      position: absolute;
+      left: 66px;
+      top: 32px;
+      bottom: 30px;
+      width: 2px;
+      background: linear-gradient(to bottom, rgba(47, 111, 79, 0.12), rgba(47, 111, 79, 0.36), rgba(47, 111, 79, 0.12));
+    }
+
+    .slot {
+      position: relative;
+      min-height: 112px;
+      padding-bottom: 16px;
+    }
+
+    .time {
+      position: absolute;
+      left: -78px;
+      top: 8px;
+      width: 58px;
+      color: var(--muted);
+      text-align: right;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      position: absolute;
+      left: -39px;
+      top: 8px;
+      width: 16px;
+      height: 16px;
+      border: 3px solid #fff;
+      border-radius: 999px;
+      box-shadow: 0 2px 10px rgba(36, 49, 38, 0.12);
+    }
+
+    .segment {
+      position: relative;
+      min-height: 88px;
+      border-radius: var(--radius);
+      padding: 13px 14px 13px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      background: #fff;
+      box-shadow: 0 10px 24px rgba(36, 49, 38, 0.08);
+    }
+
+    .segment::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 5px;
+      border-radius: 8px 0 0 8px;
+      background: var(--c);
+    }
+
+    .seg-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .tag {
+      color: var(--c);
+      background: color-mix(in srgb, var(--c) 12%, white);
+      border: 1px solid color-mix(in srgb, var(--c) 20%, white);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .seg-content {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.48;
+    }
+
+    .active-segment {
+      outline: 3px solid rgba(53, 108, 184, 0.18);
+      transform: translateX(2px);
+    }
+
+    .bubble {
+      position: absolute;
+      right: 26px;
+      top: 217px;
+      width: 318px;
+      padding: 18px 18px 16px;
+      border: 1px solid rgba(53, 108, 184, 0.20);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 22px 55px rgba(36, 49, 38, 0.16);
+      z-index: 4;
+    }
+
+    .bubble::before {
+      content: "";
+      position: absolute;
+      left: -9px;
+      top: 38px;
+      width: 16px;
+      height: 16px;
+      transform: rotate(45deg);
+      background: #fff;
+      border-left: 1px solid rgba(53, 108, 184, 0.20);
+      border-bottom: 1px solid rgba(53, 108, 184, 0.20);
+    }
+
+    .bubble-time {
+      color: var(--blue);
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .bubble-line {
+      margin: 8px 0;
+      line-height: 1.55;
+      font-size: 15px;
+    }
+
+    .bubble-label {
+      display: inline-block;
+      min-width: 70px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .legend {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 0 22px 18px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--c);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="logo">日</span>Daily Report</div>
+      <div class="nav">
+        <button class="active">日报填写</button>
+        <button>日报统计</button>
+        <button>周报统计</button>
+        <button>文字周报</button>
+        <button>设置</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1>日报填写</h1>
+        <span class="date-pill">2026年7月21日 星期二</span>
+      </header>
+
+      <section class="content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">添加记录</span>
+          </div>
+          <div class="form">
+            <div class="row">
+              <div class="field">
+                <label>开始时间</label>
+                <div class="input">10:30</div>
+              </div>
+              <div class="field">
+                <label>结束时间</label>
+                <div class="input">11:40</div>
+              </div>
+              <div class="field">
+                <label>进展情况</label>
+                <div class="select">开展中</div>
+              </div>
+            </div>
+            <div class="row two">
+              <div class="field">
+                <label>工作项目</label>
+                <div class="input">日报与周报管理工具</div>
+              </div>
+              <div class="field">
+                <label>工作分类</label>
+                <div class="input">前端优化</div>
+              </div>
+            </div>
+            <div class="row two">
+              <div class="field">
+                <label>相关模块</label>
+                <div class="input">日报填写界面 / 今日记录</div>
+              </div>
+              <div class="field">
+                <label>本段用时</label>
+                <div class="input">1.17 h</div>
+              </div>
+            </div>
+            <div class="field">
+              <label>工作内容</label>
+              <div class="textarea">将右侧日报列表调整为纵向时间轴；不同时间段使用颜色区分；悬停时间段时显示模块、进度和内容详情。</div>
+            </div>
+            <div class="actions">
+              <button class="btn secondary">取消</button>
+              <button class="btn primary">添加记录</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card timeline-panel">
+          <div class="card-header">
+            <span class="card-title">今日记录</span>
+            <span class="count">5 条记录 · 7.5 h</span>
+          </div>
+          <div class="timeline">
+            <div class="axis"></div>
+
+            <div class="slot" style="--c: var(--green)">
+              <span class="time">09:00</span>
+              <span class="dot" style="background: var(--green)"></span>
+              <div class="segment">
+                <div class="seg-title">数据整理 <span class="tag">已完成</span></div>
+                <div class="seg-content">日报接口字段核对，整理今日计划。</div>
+              </div>
+            </div>
+
+            <div class="slot" style="--c: var(--blue)">
+              <span class="time">10:30</span>
+              <span class="dot" style="background: var(--blue)"></span>
+              <div class="segment active-segment">
+                <div class="seg-title">界面原型 <span class="tag">开展中</span></div>
+                <div class="seg-content">右侧今日记录改为时间轴，准备交互状态。</div>
+              </div>
+            </div>
+
+            <div class="slot" style="--c: var(--amber)">
+              <span class="time">13:30</span>
+              <span class="dot" style="background: var(--amber)"></span>
+              <div class="segment">
+                <div class="seg-title">报表格式 <span class="tag">部分完成</span></div>
+                <div class="seg-content">核对日报推送文字，补充异常记录说明。</div>
+              </div>
+            </div>
+
+            <div class="slot" style="--c: var(--purple)">
+              <span class="time">15:20</span>
+              <span class="dot" style="background: var(--purple)"></span>
+              <div class="segment">
+                <div class="seg-title">回归检查 <span class="tag">已完成</span></div>
+                <div class="seg-content">验证新增记录、修改记录和统计刷新。</div>
+              </div>
+            </div>
+
+            <div class="bubble">
+              <div class="bubble-time">10:30 - 11:40 · 1.17 h</div>
+              <div class="bubble-line"><span class="bubble-label">相关模块</span>日报填写界面 / 今日记录</div>
+              <div class="bubble-line"><span class="bubble-label">工作进度</span>开展中</div>
+              <div class="bubble-line"><span class="bubble-label">工作内容</span>将右侧日报列表改为纵向时间轴，用颜色区分工作时段，鼠标悬停时显示本段详情。</div>
+            </div>
+          </div>
+          <div class="legend">
+            <span><i class="swatch" style="--c: var(--green)"></i>已完成</span>
+            <span><i class="swatch" style="--c: var(--blue)"></i>开展中</span>
+            <span><i class="swatch" style="--c: var(--amber)"></i>部分完成</span>
+            <span><i class="swatch" style="--c: var(--purple)"></i>检查/复盘</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
