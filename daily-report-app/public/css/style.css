@@ -1056,6 +1056,10 @@ body {
   white-space: nowrap;
 }
 
+.timeline-time {
+  min-width: 0;
+}
+
 .timeline-time-end {
   color: var(--text-tertiary);
   font-size: 12px;
@@ -1111,7 +1115,7 @@ body {
   #todayRecordCard { --timeline-bubble-gutter: 86px; }
   #todayRecordCard .timeline-list::before { left: 78px; }
   #todayRecordCard .timeline-gutter { flex-basis: 86px; }
-  #todayRecordCard .timeline-time { width: 66px; }
+  #todayRecordCard .timeline-time { width: 62px; }
   #todayRecordCard .timeline-dot { left: 72px; }
   #todayRecordCard .timeline-segment { left: 77px; }
   #todayRecordCard .timeline-body { padding-right: 38px; }
