@@ -77,7 +77,7 @@
   </div>
 
   <div id="view-entry" class="tab-content active" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden">
-    <div class="card">
+    <div class="card entry-date-card">
       <div class="date-nav">
         <button id="entryPrevDay">&larr;</button>
         <input type="date" id="entryDate">
@@ -85,27 +85,36 @@
         <button class="btn btn-secondary" id="entryToday">今天</button>
       </div>
     </div>
-    <div class="entry-split-layout" style="display:flex;gap:12px;flex:1;min-height:0;overflow:hidden">
-    <div class="card" style="flex:1.3;margin-bottom:0;overflow-y:auto">
+    <div class="entry-split-layout">
+    <div class="card entry-editor-card">
       <div class="card-header">
         <span class="card-title">添加记录</span>
       </div>
-      <div class="form-row">
-        <div class="form-group" style="flex:1">
+      <div class="entry-editor-grid">
+        <div class="entry-control-rail">
+        <div class="form-group">
           <label>开始时间</label>
           <input type="time" id="inputStart" value="08:30" step="60">
         </div>
-        <div class="form-group" style="flex:1">
+        <div class="form-group">
           <label>结束时间</label>
           <input type="time" id="inputEnd" value="09:00" step="60">
         </div>
-        <div class="form-group" style="flex:0 0 130px">
+        <div class="form-group">
           <label>用时 <span style="font-weight:400;color:var(--text-tertiary)">自动</span></label>
-          <div id="inputHoursDisplay" style="padding:8px 12px;background:var(--bg-primary);border-radius:6px;font-size:17px;font-weight:600;color:var(--accent);line-height:1.4">0.5 h</div>
+          <div id="inputHoursDisplay">0.5 h</div>
         </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group" style="flex:1">
+        <div class="form-group">
+          <label>进展情况</label>
+          <select id="inputStatus">
+            <option value="已完成">已完成</option>
+            <option value="开展中">开展中</option>
+          </select>
+        </div>
+        </div>
+
+        <div class="entry-writing-area">
+        <div class="form-group">
           <label>工作项目</label>
           <div style="display:flex;gap:6px">
             <input type="text" id="inputProject" list="projectList" placeholder="输入或选择" style="flex:1;min-width:0">
@@ -113,7 +122,7 @@
           </div>
           <datalist id="projectList"></datalist>
         </div>
-        <div class="form-group" style="flex:1">
+        <div class="form-group">
           <label>工作分类</label>
           <div style="display:flex;gap:6px">
             <input type="text" id="inputCategory" list="categoryList" placeholder="输入或选择" style="flex:1;min-width:0">
@@ -121,29 +130,22 @@
           </div>
           <datalist id="categoryList"></datalist>
         </div>
-        <div class="form-group" style="flex:0 0 140px">
-          <label>进展情况</label>
-          <select id="inputStatus">
-            <option value="已完成">已完成</option>
-            <option value="开展中">开展中</option>
-          </select>
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group" style="flex:1">
+        <div class="form-group entry-field-wide">
           <label>相关模块</label>
           <input type="text" id="inputSummary" list="summaryList" placeholder="如: 开发UI报表、纸重计算器...">
           <datalist id="summaryList"></datalist>
         </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group" style="flex:1">
+        <div class="form-group entry-field-wide entry-content-field">
+          <label>工作内容</label>
+          <textarea id="inputContent" rows="6" placeholder="描述具体做了什么..."></textarea>
+        </div>
+        <div class="form-group">
           <label>关联任务</label>
           <select id="inputTask">
             <option value="">不关联任务</option>
           </select>
         </div>
-        <div class="form-group" style="flex:1">
+        <div class="form-group">
           <label>任务完成度</label>
           <div class="progress-slider" id="inputTaskProgress" data-value="0" tabindex="0">
             <div class="progress-slider-rail">
@@ -156,26 +158,19 @@
             <div class="progress-slider-value">0%</div>
           </div>
         </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group" style="flex:1">
-          <label>工作内容</label>
-          <textarea id="inputContent" rows="2" placeholder="描述具体做了什么..."></textarea>
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group" style="flex:1">
+        <div class="form-group entry-field-wide entry-note-field">
           <label>备注 / 问题</label>
-          <textarea id="inputNote" rows="2" placeholder="遇到的问题..."></textarea>
+          <textarea id="inputNote" rows="3" placeholder="遇到的问题..."></textarea>
+        </div>
         </div>
       </div>
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <div class="entry-form-actions">
         <button class="btn btn-primary" id="btnAddRecord">+ 添加记录</button>
         <button class="btn btn-primary" id="btnModifyRecord" style="display:none">✏️ 修改记录</button>
         <button class="btn btn-secondary" id="btnCancelEdit" style="display:none">✏️ 取消</button>
       </div>
     </div>
-    <div class="card" id="todayRecordCard" style="flex:1;margin-bottom:0">
+    <div class="card" id="todayRecordCard">
       <div class="card-header">
         <span class="card-title">今日时间轴</span>
         <span id="entryCount" style="font-size:14px;color:var(--text-secondary)"></span>

@@ -896,3 +896,209 @@ body {
     border-radius: 12px;
   }
 }
+
+/* ===== 日报填写页：Soft UI 内容优先布局 ===== */
+#view-entry .entry-date-card,
+#view-entry .entry-editor-card,
+#todayRecordCard {
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 8px;
+  background: #edf3ed;
+  box-shadow:
+    10px 10px 24px rgba(76, 101, 84, 0.15),
+    -9px -9px 22px rgba(255, 255, 255, 0.76),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+#view-entry .entry-date-card:hover,
+#view-entry .entry-editor-card:hover,
+#todayRecordCard:hover {
+  border-color: rgba(47, 111, 79, 0.18);
+  background: #edf3ed;
+}
+
+#view-entry .entry-date-card {
+  flex: 0 0 auto;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+#view-entry .date-nav input[type="date"],
+#view-entry .date-nav button,
+#view-entry .form-group input,
+#view-entry .form-group select,
+#view-entry .form-group textarea {
+  background: #f5f8f4 !important;
+  border-color: rgba(47, 111, 79, 0.12) !important;
+  border-radius: 8px;
+  box-shadow:
+    inset 3px 3px 7px rgba(76, 101, 84, 0.11),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.78);
+}
+
+#view-entry .date-nav button,
+#view-entry .btn,
+#view-entry .btn-icon {
+  box-shadow:
+    4px 4px 10px rgba(76, 101, 84, 0.13),
+    -4px -4px 10px rgba(255, 255, 255, 0.76),
+    inset 0 1px 0 rgba(255, 255, 255, 0.66);
+}
+
+#view-entry .btn-primary {
+  box-shadow:
+    5px 5px 12px rgba(47, 92, 65, 0.22),
+    -4px -4px 10px rgba(255, 255, 255, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.entry-split-layout {
+  display: grid;
+  grid-template-columns: minmax(640px, 2.55fr) minmax(280px, 0.8fr);
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 3px;
+}
+
+#view-entry .entry-editor-card,
+#todayRecordCard {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+#view-entry .entry-editor-card {
+  overflow-y: auto;
+  scrollbar-color: rgba(47, 111, 79, 0.24) transparent;
+  scrollbar-width: thin;
+}
+
+.entry-editor-grid {
+  display: grid;
+  grid-template-columns: 194px minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+}
+
+.entry-control-rail {
+  min-width: 0;
+  padding-right: 18px;
+  border-right: 1px solid rgba(47, 111, 79, 0.13);
+}
+
+.entry-control-rail .form-group + .form-group {
+  margin-top: 12px;
+}
+
+.entry-control-rail #inputHoursDisplay {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid rgba(47, 111, 79, 0.08);
+  border-radius: 8px;
+  color: var(--accent);
+  background: #dce9df;
+  box-shadow:
+    inset 3px 3px 7px rgba(76, 101, 84, 0.13),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.70);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.entry-writing-area {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 13px 14px;
+}
+
+.entry-writing-area .entry-field-wide {
+  grid-column: 1 / -1;
+}
+
+.entry-content-field textarea {
+  min-height: 210px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.entry-note-field textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.entry-writing-area .progress-slider-rail {
+  box-shadow:
+    inset 2px 2px 5px rgba(76, 101, 84, 0.13),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.72);
+}
+
+.entry-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (min-width: 1281px) {
+  #todayRecordCard .timeline-list::before { left: 78px; }
+  #todayRecordCard .timeline-gutter { flex-basis: 86px; }
+  #todayRecordCard .timeline-time { width: 62px; }
+  #todayRecordCard .timeline-dot { left: 72px; }
+  #todayRecordCard .timeline-segment { left: 77px; }
+  #todayRecordCard .timeline-body { padding-right: 38px; }
+}
+
+@media (max-width: 1280px) {
+  .entry-split-layout {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+
+  #view-entry .entry-editor-card,
+  #todayRecordCard {
+    overflow: visible !important;
+  }
+
+  #todayRecordCard {
+    min-height: 440px;
+  }
+}
+
+@media (max-width: 768px) {
+  .entry-editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .entry-control-rail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 0 0 16px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(47, 111, 79, 0.13);
+  }
+
+  .entry-control-rail .form-group + .form-group {
+    margin-top: 0;
+  }
+
+  .entry-writing-area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .entry-writing-area .entry-field-wide {
+    grid-column: auto;
+  }
+
+  .entry-form-actions {
+    flex-wrap: wrap;
+  }
+}
