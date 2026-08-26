@@ -94,7 +94,7 @@ function buildTimelineItem(item) {
   const bubbleDirection = item.top + item.height / 2 > 55 ? ' timeline-bubble-up' : '';
   return '<div class="record-item timeline-item' + bubbleDirection + '" data-id="' + r.id + '" style="--timeline-accent:' + accent + ';--timeline-top:' + item.top + '%;--timeline-height:' + item.height + '%">' +
     '<div class="timeline-gutter">' +
-      '<div class="record-time timeline-time"><span>' + escapeHtml(r.startTime || '') + '</span></div>' +
+      '<div class="record-time timeline-time"><span>' + escapeHtml(r.startTime || '') + '</span><span class="timeline-time-end">' + escapeHtml(r.endTime || '') + '</span></div>' +
       '<span class="timeline-dot"></span>' +
       '<span class="timeline-segment"></span>' +
     '</div>' +

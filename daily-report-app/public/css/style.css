@@ -1041,16 +1041,77 @@ body {
 }
 
 .entry-form-actions {
+  flex: 0 0 auto;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 16px;
 }
 
+#todayRecordCard {
+  --timeline-bubble-gutter: 102px;
+}
+
+.timeline-time span {
+  white-space: nowrap;
+}
+
+.timeline-time-end {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+.timeline-bubble {
+  left: calc(0px - var(--timeline-bubble-gutter));
+  right: 0;
+  width: auto;
+  max-height: min(280px, calc(100vh - 180px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  scrollbar-color: rgba(47, 111, 79, 0.35) transparent;
+  scrollbar-width: thin;
+}
+
+.timeline-bubble::-webkit-scrollbar,
+.entry-editor-grid::-webkit-scrollbar {
+  width: 7px;
+}
+
+.timeline-bubble::-webkit-scrollbar-thumb,
+.entry-editor-grid::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: rgba(47, 111, 79, 0.30);
+}
+
+.timeline-bubble-line > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 @media (min-width: 1241px) {
+  #view-entry .entry-editor-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .entry-editor-grid {
+    flex: 1;
+    min-height: 0;
+    padding-right: 8px;
+    overflow-y: auto;
+    scrollbar-color: rgba(47, 111, 79, 0.30) transparent;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+  }
+
+  #todayRecordCard { --timeline-bubble-gutter: 86px; }
   #todayRecordCard .timeline-list::before { left: 78px; }
   #todayRecordCard .timeline-gutter { flex-basis: 86px; }
-  #todayRecordCard .timeline-time { width: 62px; }
+  #todayRecordCard .timeline-time { width: 66px; }
   #todayRecordCard .timeline-dot { left: 72px; }
   #todayRecordCard .timeline-segment { left: 77px; }
   #todayRecordCard .timeline-body { padding-right: 38px; }
@@ -1073,6 +1134,12 @@ body {
 }
 
 @media (max-width: 768px) {
+  #todayRecordCard { --timeline-bubble-gutter: 76px; }
+
+  .timeline-bubble {
+    right: -4px;
+  }
+
   .entry-editor-grid {
     grid-template-columns: minmax(0, 1fr);
   }
