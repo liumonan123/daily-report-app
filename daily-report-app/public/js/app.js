@@ -859,12 +859,8 @@ document.getElementById('btnCopyText').addEventListener('click',function(){var t
  // ===== splash overlay =====
  document.getElementById('splashConfirm').addEventListener('click', function() {
    var overlay = document.getElementById("splashOverlay");
-   // slide up & fade out
-   overlay.style.transition = 'transform 0.5s ease, opacity 0.5s ease';
-   overlay.style.transform = 'translateY(-100vh)';
-   overlay.style.opacity = '0';
-   // remove from DOM flow after transition
+   overlay.classList.add('hidden');
    setTimeout(function() {
      overlay.style.display = 'none';
-   }, 600);
+   }, 200);
  });

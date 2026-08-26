@@ -289,38 +289,37 @@ body{font-family:var(--font);background:#000;color:#fff;line-height:1.5;-webkit-
    display: flex; align-items: center; justify-content: center;
    background: #000;
    opacity: 1;
-   transition: transform 0.5s ease, opacity 0.5s ease;
+   transition: opacity 180ms ease-out;
  }
 .splash-content {
   display: flex; flex-direction: column; align-items: center; gap: 28px;
-  animation: splashContentIn 0.6s ease both;
 }
 .splash-ring {
   position: relative; width: 80px; height: 80px;
-  animation: splashPulse 2s ease-in-out infinite;
 }
 .splash-ring-svg { width: 100%; height: 100%; display: block; }
 .splash-ring-arc {
-  animation: splashSpin 1.8s linear infinite;
+  stroke-dashoffset: 44;
+  animation: splashSpin 0.9s linear infinite;
   transform-origin: center;
+  will-change: transform;
 }
 .splash-ring-icon {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  animation: splashIconPulse 2s ease-in-out infinite;
 }
 .splash-text {
   font-size: 26px; font-weight: 600; color: #fff; letter-spacing: 2px;
   display: flex; gap: 2px;
 }
 .splash-char {
-  display: inline-block; opacity: 0;
-  animation: splashCharIn 0.4s ease both;
+  display: inline-block;
+  opacity: 1;
 }
 .splash-dots { display: flex; gap: 8px; }
 .splash-dots span {
   width: 8px; height: 8px; border-radius: 50%;
   background: #5e9eff; opacity: 0.3;
-  animation: splashDot 1.2s ease-in-out infinite;
+  animation: splashDot 1s ease-in-out infinite;
 }
 .splash-dots span:nth-child(2) { animation-delay: 0.2s; }
 .splash-dots span:nth-child(3) { animation-delay: 0.4s; }
@@ -331,7 +330,7 @@ body{font-family:var(--font);background:#000;color:#fff;line-height:1.5;-webkit-
   background: linear-gradient(135deg, rgba(94,158,255,0.35), rgba(94,158,255,0.20));
   border: 1px solid rgba(94,158,255,0.30); color: #fff;
   cursor: pointer; transition: all 0.3s ease;
-  opacity: 0; animation: splashBtnIn 0.5s ease 1.2s both;
+  opacity: 1;
 }
 .splash-btn:hover {
   background: linear-gradient(135deg, rgba(94,158,255,0.50), rgba(94,158,255,0.30));
@@ -342,39 +341,16 @@ body{font-family:var(--font);background:#000;color:#fff;line-height:1.5;-webkit-
 
  /* 隐藏状态：启动遮罩淡出 */
  .splash-overlay.hidden {
-   transform: translateY(-100vh);
    opacity: 0;
    pointer-events: none;
  }
 
-@keyframes splashContentIn {
-  0% { opacity: 0; transform: translateY(20px) scale(0.96); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
 @keyframes splashSpin {
-  0% { stroke-dashoffset: 220; transform: rotate(0deg); }
-  50% { stroke-dashoffset: 44; transform: rotate(180deg); }
-  100% { stroke-dashoffset: 220; transform: rotate(360deg); }
-}
-@keyframes splashPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.04); }
-}
-@keyframes splashIconPulse {
-  0%, 100% { opacity: 0.7; }
-  50% { opacity: 1; }
-}
-@keyframes splashCharIn {
-  0% { opacity: 0; transform: translateY(10px); }
-  100% { opacity: 1; transform: translateY(0); }
+  to { transform: rotate(360deg); }
 }
 @keyframes splashDot {
-  0%, 100% { opacity: 0.3; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.3); }
-}
-@keyframes splashBtnIn {
-  0% { opacity: 0; transform: translateY(8px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
 }
 
 
@@ -386,7 +362,6 @@ body{font-family:var(--font);background:#000;color:#fff;line-height:1.5;-webkit-
   border: 1px solid rgba(255,255,255,0.06);
   cursor: pointer;
   transition: all 0.25s ease;
-  animation: splashBtnIn 0.5s ease 1.4s both;
 }
 .splash-path:hover {
   background: rgba(94,158,255,0.10);
