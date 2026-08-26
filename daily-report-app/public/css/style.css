@@ -1082,7 +1082,7 @@ body {
   word-break: break-word;
 }
 
-@media (min-width: 1241px) {
+@media (min-width: 1240px) {
   #view-entry .entry-editor-card {
     display: flex;
     flex-direction: column;
@@ -1108,13 +1108,31 @@ body {
   #todayRecordCard .timeline-segment { left: 53px; }
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1241px) {
   .entry-split-layout {
     grid-template-columns: minmax(0, 1fr);
     overflow-y: auto;
   }
 
-  #view-entry .entry-editor-card,
+  #view-entry .entry-editor-card {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 242px);
+    min-height: 420px;
+    max-height: 740px;
+    overflow: hidden !important;
+  }
+
+  .entry-editor-grid {
+    flex: 1;
+    min-height: 0;
+    padding-right: 8px;
+    overflow-y: auto;
+    scrollbar-color: rgba(47, 111, 79, 0.30) transparent;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+  }
+
   #todayRecordCard {
     overflow: visible !important;
   }
@@ -1133,6 +1151,14 @@ body {
 
   .entry-editor-grid {
     grid-template-columns: minmax(0, 1fr);
+    padding-right: 0;
+    overflow-y: visible;
+  }
+
+  #view-entry .entry-editor-card {
+    display: block;
+    height: auto;
+    overflow: visible !important;
   }
 
   .entry-control-rail {
