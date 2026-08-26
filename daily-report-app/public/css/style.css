@@ -1060,6 +1060,18 @@ body {
   min-width: 0;
 }
 
+#todayRecordCard .timeline-body {
+  padding-right: 73px;
+}
+
+#todayRecordCard .timeline-body .record-project,
+#todayRecordCard .timeline-body .record-category {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .timeline-time-end {
   color: var(--text-tertiary);
   font-size: 12px;
@@ -1112,13 +1124,13 @@ body {
     scrollbar-width: thin;
   }
 
-  #todayRecordCard { --timeline-bubble-gutter: 86px; }
-  #todayRecordCard .timeline-list::before { left: 78px; }
-  #todayRecordCard .timeline-gutter { flex-basis: 86px; }
-  #todayRecordCard .timeline-time { width: 62px; }
-  #todayRecordCard .timeline-dot { left: 72px; }
-  #todayRecordCard .timeline-segment { left: 77px; }
-  #todayRecordCard .timeline-body { padding-right: 38px; }
+  #todayRecordCard { --timeline-bubble-gutter: 62px; }
+  #todayRecordCard .timeline-list::before { left: 54px; }
+  #todayRecordCard .timeline-item { gap: 4px; }
+  #todayRecordCard .timeline-gutter { flex-basis: 62px; }
+  #todayRecordCard .timeline-time { width: 38px; }
+  #todayRecordCard .timeline-dot { left: 48px; }
+  #todayRecordCard .timeline-segment { left: 53px; }
 }
 
 @media (max-width: 1240px) {
