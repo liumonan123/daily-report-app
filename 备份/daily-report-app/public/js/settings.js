@@ -98,7 +98,7 @@ function generateSchedulerCommand() {
   cmdDaily += '"powershell -NoProfile -ExecutionPolicy Bypass -Command ';
   cmdDaily += "'Invoke-RestMethod -Uri " + urlDaily + " -Method GET | Out-Null'";
   cmdDaily += '"';
-  cmdDaily += ' /ST 08:30 /F';
+  cmdDaily += ' /ST 08:30 /RU SYSTEM /F';
 
   var cmdWeekly = 'schtasks /CREATE /SC WEEKLY /D MON /TN WeeklyReportPush /TR ';
   cmdWeekly += '"powershell -NoProfile -ExecutionPolicy Bypass -Command ';

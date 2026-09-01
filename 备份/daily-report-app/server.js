@@ -198,7 +198,7 @@ function formatDailyForPush(dateStr, summary, grandTotal) {
 
 function buildWeeklyTextReport(startStr, endStr) {
   const weekDays = [];
-  const categories = new Map();
+  const modules = new Map();
   let cur = new Date(startStr);
   const endD = new Date(endStr);
 
@@ -206,62 +206,48 @@ function buildWeeklyTextReport(startStr, endStr) {
     const ds = formatDate(cur);
     weekDays.push(ds);
     readRecords(ds).forEach(r => {
-      const summary = String(r.summary || '').trim();
-      const category = String(r.category || '').trim();
-      const moduleName = summary || '未分类';
-      const categoryName = category || '未分类';
+      const moduleName = String(r.summary || '').trim() || '未关联模块';
+      const categoryName = String(r.category || '').trim() || '未分类';
       const content = String(r.content || '').replace(/\s+/g, ' ').trim();
       const taskTitle = String(r.taskTitle || '').trim();
       const taskProgress = normalizeProgress(r.taskProgress);
 
-      if (!categories.has(categoryName)) {
-        categories.set(categoryName, { category: categoryName, hours: 0, modules: new Map() });
+      if (!modules.has(moduleName)) {
+        modules.set(moduleName, { module: moduleName, hours: 0, items: [] });
       }
 
-      const categoryGroup = categories.get(categoryName);
-      if (!categoryGroup.modules.has(moduleName)) {
-        categoryGroup.modules.set(moduleName, { module: moduleName, hours: 0, items: [] });
-      }
-
-      const hours = Number(r.hours || 0);
-      const moduleGroup = categoryGroup.modules.get(moduleName);
-      categoryGroup.hours += hours;
-      moduleGroup.hours += hours;
+      const moduleGroup = modules.get(moduleName);
+      moduleGroup.hours += Number(r.hours || 0);
       if (content) {
-        moduleGroup.items.push(content + (taskTitle ? '\n      关联任务：' + taskTitle + '（完成度 ' + taskProgress + '%）' : ''));
+        const details = ['工作分类：' + categoryName];
+        if (taskTitle) details.push('关联任务：' + taskTitle + '（完成度 ' + taskProgress + '%）');
+        moduleGroup.items.push(content + '（' + details.join('；') + '）');
       }
     });
     cur.setDate(cur.getDate() + 1);
   }
 
-  const items = [...categories.values()].map(category => ({
-    category: category.category,
-    hours: Math.round(category.hours * 100) / 100,
-    modules: [...category.modules.values()].map(group => ({
-      module: group.module,
-      hours: Math.round(group.hours * 100) / 100,
-      items: group.items
-    }))
-  }));
-  const total = Math.round(items.reduce((s, item) => s + item.hours, 0) * 100) / 100;
+  const items = [...modules.values()].map(group => ({
+    module: group.module,
+    hours: Math.round(group.hours * 100) / 100,
+    items: group.items
+  })).sort((a, b) => b.hours - a.hours || a.module.localeCompare(b.module));
+  const total = Math.round(items.reduce((sum, item) => sum + item.hours, 0) * 100) / 100;
   const dt = new Date(startStr);
   const label = (dt.getMonth() + 1) + '月第' + getWeekNumber(dt) + '周周报';
   let text = label + '\n';
   text += '----------------------------------------\n';
+  text += '总时长：' + total + 'h\n\n';
 
-  items.forEach(category => {
-    text += '工作分类：' + category.category + '（' + category.hours + 'h）\n';
-    category.modules.forEach(module => {
-      text += '  相关模块：' + module.module + '（' + module.hours + 'h）\n';
-      const contents = module.items.length ? module.items : ['（无工作内容）'];
-      contents.forEach(content => {
-        text += '    - ' + content + '\n';
-      });
+  items.forEach(module => {
+    text += '【总时长 ' + module.hours + 'h】' + module.module + '\n';
+    const contents = module.items.length ? module.items : ['（无工作内容）'];
+    contents.forEach((content, index) => {
+      text += (index + 1) + ') ' + content + '\n';
     });
     text += '\n';
   });
 
-  text += '总计: ' + total + 'h';
   return { text, items, total, weekDays };
 }
 
@@ -580,25 +566,13 @@ const routes = {
   },
   'GET /api/open-folder': (req, res) => {
     const fp = 'F:\\03COMMS\\14JMCOMMS\\11CTRL';
-    const logs = [];
-    // Method 1: cmd /c start with full paths
     try {
-      const c1 = spawn('C:\\Windows\\System32\\cmd.exe', ['/c', 'start', '""', fp], { shell: false, detached: true, stdio: 'ignore' });
-      c1.unref(); logs.push('cmd_ok');
-    } catch(e) { logs.push('cmd_err:' + e.message); }
-    // Method 2: explorer with full path
-    try {
-      const c2 = spawn('C:\\Windows\\explorer.exe', ['/n,/e,' + fp], { detached: true, stdio: 'ignore' });
-      c2.unref(); logs.push('explorer_ok');
-    } catch(e) { logs.push('explorer_err:' + e.message); }
-    // Method 3: VBS with Shell.Application
-    try {
-      const vbs = path.join(require('os').tmpdir(), 'of_' + Date.now() + '.vbs');
-      require('fs').writeFileSync(vbs, 'CreateObject("Shell.Application").Open "' + fp + '"', 'utf8');
-      const c3 = spawn('C:\\Windows\\System32\\wscript.exe', [vbs], { detached: true, stdio: 'ignore' });
-      c3.unref(); logs.push('vbs_ok');
-    } catch(e) { logs.push('vbs_err:' + e.message); }
-    sendJSON(res, { success: true, debug: logs.join('; ') });
+      const explorer = spawn('C:\\Windows\\explorer.exe', [fp], { detached: true, stdio: 'ignore' });
+      explorer.unref();
+      sendJSON(res, { success: true, debug: 'explorer_ok' });
+    } catch(e) {
+      sendJSON(res, { success: false, debug: 'explorer_err:' + e.message }, 500);
+    }
   },
 
   'GET /api/dates': (req, res) => {

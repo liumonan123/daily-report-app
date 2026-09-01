@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-01T15:36:32.4629098+08:00",
+  "title": "日报与周报管理设计系统",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "name": "沉静松绿",
+        "role": "主要动作、当前状态、选中反馈和关键指标",
+        "tonalRamp": ["#0f2419", "#183929", "#24533b", "#2f6f4f", "#4d8d6e", "#77aa8d", "#afd0bb", "#e7f1eb"]
+      },
+      "primary-hover": {
+        "name": "沉静松绿 Hover",
+        "role": "主操作悬停和较深强调",
+        "tonalRamp": ["#0d1f16", "#163225", "#204733", "#25593f", "#447b5d", "#70a084", "#acd0ba", "#e8f3ec"]
+      },
+      "workspace-bg": {
+        "name": "工作区底色",
+        "role": "页面主背景",
+        "tonalRamp": ["#20251f", "#414940", "#697167", "#939a91", "#b9beb6", "#d6dad3", "#eaede7", "#f7f8f5"]
+      },
+      "workspace-secondary": {
+        "name": "次级工作区",
+        "role": "分区背景和弱结构层",
+        "tonalRamp": ["#1d241d", "#3d483d", "#627062", "#899588", "#afb8ad", "#ced5cc", "#e2e7df", "#eef1ea"]
+      },
+      "card-glass": {
+        "name": "玻璃白",
+        "role": "主面板和必要浮层",
+        "tonalRamp": ["rgba(255, 255, 255, 0.18)", "rgba(255, 255, 255, 0.28)", "rgba(255, 255, 255, 0.40)", "rgba(255, 255, 255, 0.52)", "rgba(255, 255, 255, 0.64)", "rgba(255, 255, 255, 0.76)", "rgba(255, 255, 255, 0.88)", "rgba(255, 255, 255, 0.96)"]
+      },
+      "input-surface": {
+        "name": "输入表面",
+        "role": "普通输入与编辑区域",
+        "tonalRamp": ["#20251f", "#424941", "#6a7168", "#949a92", "#babfb8", "#d8dcd5", "#ecefe9", "#fbfcf9"]
+      },
+      "soft-surface": {
+        "name": "雾纸灰绿",
+        "role": "Soft UI 卡片和主要内容容器",
+        "tonalRamp": ["#1f2820", "#3e4d41", "#637368", "#89988d", "#afbbb1", "#ccd6ce", "#e0e8e1", "#edf3ed"]
+      },
+      "soft-surface-light": {
+        "name": "浅雾纸",
+        "role": "输入框、次级按钮和内部控件",
+        "tonalRamp": ["#202820", "#405045", "#68786c", "#91a096", "#b8c4ba", "#d4ddd6", "#e8eee9", "#f5f8f4"]
+      },
+      "soft-surface-deep": {
+        "name": "深雾纸",
+        "role": "汇总、选中和局部结构强调",
+        "tonalRamp": ["#1c251e", "#39473c", "#5a6b5e", "#7f9183", "#a4b5a7", "#c0cec3", "#d2ddd5", "#dce9df"]
+      },
+      "text-primary": {
+        "name": "主要文字",
+        "role": "标题、正文和关键数据",
+        "tonalRamp": ["#0a0c0a", "#121611", "#20251f", "#3b4439", "#5d675a", "#899186", "#bbc0b8", "#eef0ec"]
+      },
+      "text-secondary": {
+        "name": "次要文字",
+        "role": "标签、说明和次级信息",
+        "tonalRamp": ["#171b17", "#2a302a", "#40483f", "#5f685e", "#7f887e", "#a2aaa0", "#c7ccc5", "#edf0eb"]
+      },
+      "text-tertiary": {
+        "name": "弱化文字",
+        "role": "占位、时间戳和辅助信息",
+        "tonalRamp": ["#222622", "#3b403b", "#5f655f", "#8c958b", "#a8afa6", "#c1c6bf", "#d9ddd7", "#f1f3ef"]
+      },
+      "danger": {
+        "name": "危险",
+        "role": "删除、失败和不可逆警告",
+        "tonalRamp": ["#3b0806", "#6a100c", "#a51d17", "#d92b23", "#ff3b30", "#ff756d", "#ffaaa5", "#ffe7e5"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "use": "桌面左侧环境性大字", "maxUse": "每个视图最多一处" },
+      "headline": { "use": "页面级标题" },
+      "title": { "use": "模块和卡片标题" },
+      "body": { "use": "表单、正文和主要说明" },
+      "label": { "use": "导航、字段标签和紧凑控制" }
+    },
+    "shadows": [
+      {
+        "name": "main-panel",
+        "value": "0 26px 80px rgba(40, 55, 36, 0.12)",
+        "use": "页面主工作面板"
+      },
+      {
+        "name": "soft-raised",
+        "value": "10px 10px 24px rgba(76, 101, 84, 0.15), -9px -9px 22px rgba(255, 255, 255, 0.76), inset 0 1px 0 rgba(255, 255, 255, 0.72)",
+        "use": "顶层 Soft UI 功能卡片"
+      },
+      {
+        "name": "soft-control",
+        "value": "4px 4px 10px rgba(76, 101, 84, 0.13), -4px -4px 10px rgba(255, 255, 255, 0.76), inset 0 1px 0 rgba(255, 255, 255, 0.66)",
+        "use": "按钮、任务项和可操作控件"
+      },
+      {
+        "name": "soft-inset",
+        "value": "inset 3px 3px 7px rgba(76, 101, 84, 0.11), inset -3px -3px 7px rgba(255, 255, 255, 0.78)",
+        "use": "输入、表格容器和内凹区域"
+      },
+      {
+        "name": "floating-info",
+        "value": "0 10px 24px rgba(0, 0, 0, 0.20)",
+        "use": "时间轴提示等短暂浮层"
+      }
+    ],
+    "motion": [
+      {
+        "name": "standard-state",
+        "duration": "180ms",
+        "easing": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "use": "悬停、聚焦、按下和选中状态"
+      },
+      {
+        "name": "bubble-reveal",
+        "duration": "180ms",
+        "easing": "ease-out",
+        "use": "时间轴提示的短促淡入"
+      }
+    ],
+    "breakpoints": [
+      { "name": "compact", "maxWidth": "400px", "behavior": "保持点击尺寸并允许标签换行" },
+      { "name": "mobile-layout", "maxWidth": "768px", "behavior": "书写区单列并使用页面滚动" },
+      { "name": "focused-workspace", "maxWidth": "1024px", "behavior": "隐藏环境性大字并收紧主面板边距" },
+      { "name": "single-column-entry", "maxWidth": "1241px", "behavior": "日报填写单列并由编辑器内部滚动" },
+      { "name": "wide-desktop", "minWidth": "1600px", "behavior": "扩大可用宽度但不缩放字体" }
+    ],
+    "components": [
+      {
+        "name": "Primary Button",
+        "description": "主要提交或确认动作，绿色使用保持稀缺。",
+        "html": "<button class=\"ds-primary\" type=\"button\">保存记录</button>",
+        "css": ".ds-primary{border:0;border-radius:8px;padding:8px 20px;background:#2f6f4f;color:#fff;font:500 16px/1.5 'Microsoft YaHei UI',sans-serif;box-shadow:4px 4px 10px rgba(76,101,84,.13),-4px -4px 10px rgba(255,255,255,.76),inset 0 1px 0 rgba(255,255,255,.66);transition:180ms cubic-bezier(.2,.8,.2,1);cursor:pointer}.ds-primary:hover{background:#25593f;transform:translateY(-1px)}.ds-primary:active{transform:translateY(0);box-shadow:inset 3px 3px 7px rgba(29,70,49,.22)}.ds-primary:focus-visible{outline:3px solid rgba(47,111,79,.22);outline-offset:2px}"
+      },
+      {
+        "name": "Secondary Button",
+        "description": "次级命令使用浅雾纸表面，不与主操作争夺注意力。",
+        "html": "<button class=\"ds-secondary\" type=\"button\">取消</button>",
+        "css": ".ds-secondary{border:1px solid rgba(47,111,79,.12);border-radius:8px;padding:8px 20px;background:#f5f8f4;color:#20251f;font:500 16px/1.5 'Microsoft YaHei UI',sans-serif;box-shadow:4px 4px 10px rgba(76,101,84,.13),-4px -4px 10px rgba(255,255,255,.76),inset 0 1px 0 rgba(255,255,255,.66);transition:180ms cubic-bezier(.2,.8,.2,1);cursor:pointer}.ds-secondary:hover{background:#fff;transform:translateY(-1px)}.ds-secondary:active{transform:translateY(0);box-shadow:inset 3px 3px 7px rgba(76,101,84,.11),inset -3px -3px 7px rgba(255,255,255,.78)}.ds-secondary:focus-visible{outline:3px solid rgba(47,111,79,.22);outline-offset:2px}"
+      },
+      {
+        "name": "Input Field",
+        "description": "需要长时间录入的安静内凹输入表面。",
+        "html": "<label class=\"ds-field\"><span>工作内容</span><textarea placeholder=\"记录完成的工作\"></textarea></label>",
+        "css": ".ds-field{display:grid;gap:8px;color:#5f685e;font:500 14px/1.4 'Microsoft YaHei UI',sans-serif}.ds-field textarea{box-sizing:border-box;min-height:112px;width:100%;resize:vertical;border:1px solid rgba(47,111,79,.12);border-radius:8px;padding:10px 12px;background:#f5f8f4;color:#20251f;font:400 16px/1.5 'Microsoft YaHei UI',sans-serif;box-shadow:inset 3px 3px 7px rgba(76,101,84,.11),inset -3px -3px 7px rgba(255,255,255,.78);transition:180ms cubic-bezier(.2,.8,.2,1)}.ds-field textarea:focus{border-color:#2f6f4f;outline:3px solid rgba(47,111,79,.14)}.ds-field textarea::placeholder{color:#8c958b}"
+      },
+      {
+        "name": "Pill Navigation",
+        "description": "顶部视图切换使用紧凑分段控件。",
+        "html": "<nav class=\"ds-nav\" aria-label=\"报表视图\"><button class=\"is-active\">日报填写</button><button>日报统计</button><button>设置</button></nav>",
+        "css": ".ds-nav{display:inline-flex;gap:4px;padding:4px;border:1px solid rgba(33,42,32,.1);border-radius:9999px;background:rgba(255,255,255,.78);box-shadow:0 8px 24px rgba(40,55,36,.08)}.ds-nav button{border:0;border-radius:9999px;padding:8px 18px;background:transparent;color:#5f685e;font:500 14px/1.4 'Microsoft YaHei UI',sans-serif;transition:180ms cubic-bezier(.2,.8,.2,1);cursor:pointer}.ds-nav button:hover{color:#20251f;background:rgba(47,111,79,.08)}.ds-nav button.is-active{background:#2f6f4f;color:#fff}"
+      },
+      {
+        "name": "Soft Card",
+        "description": "顶层功能分区，保留 Soft UI 识别但避免嵌套。",
+        "html": "<section class=\"ds-card\"><h3>今日记录</h3><p>集中呈现同一工作阶段的信息与操作。</p></section>",
+        "css": ".ds-card{box-sizing:border-box;border:1px solid rgba(47,111,79,.12);border-radius:8px;padding:18px 20px;background:#edf3ed;color:#20251f;box-shadow:10px 10px 24px rgba(76,101,84,.15),-9px -9px 22px rgba(255,255,255,.76),inset 0 1px 0 rgba(255,255,255,.72);font:400 16px/1.5 'Microsoft YaHei UI',sans-serif}.ds-card h3{margin:0 0 8px;font-size:18px;line-height:1.4;font-weight:600}.ds-card p{margin:0;color:#5f685e}"
+      },
+      {
+        "name": "Timeline Record",
+        "description": "按真实时间比例呈现工作记录，并在悬停时补充详情。",
+        "html": "<div class=\"ds-timeline\"><span class=\"ds-time\">09:30</span><article><strong>日报工具优化</strong><small>进度 60% · 1.5 小时</small></article></div>",
+        "css": ".ds-timeline{display:grid;grid-template-columns:52px 3px minmax(0,1fr);gap:10px;align-items:start;color:#20251f;font-family:'Microsoft YaHei UI',sans-serif}.ds-timeline::before{content:'';grid-column:2;grid-row:1;align-self:stretch;min-height:64px;border-radius:3px;background:#2f6f4f}.ds-time{grid-column:1;color:#5f685e;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}.ds-timeline article{grid-column:3;padding:10px 12px;border-left:3px solid #2f6f4f;border-radius:8px;background:#fff;box-shadow:0 10px 24px rgba(0,0,0,.12);transition:180ms ease-out}.ds-timeline strong,.ds-timeline small{display:block}.ds-timeline strong{font-size:15px;line-height:1.5}.ds-timeline small{margin-top:4px;color:#5f685e;font-size:13px}"
+      },
+      {
+        "name": "Task Item",
+        "description": "轻量凸起的可复用任务记录。",
+        "html": "<label class=\"ds-task\"><input type=\"checkbox\"><span><strong>整理问题复盘</strong><small>关联语雀文档</small></span></label>",
+        "css": ".ds-task{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(47,111,79,.12);border-radius:8px;padding:12px 14px;background:#f5f8f4;color:#20251f;box-shadow:4px 4px 10px rgba(76,101,84,.13),-4px -4px 10px rgba(255,255,255,.76),inset 0 1px 0 rgba(255,255,255,.66);font:400 16px/1.5 'Microsoft YaHei UI',sans-serif}.ds-task input{width:18px;height:18px;margin:3px 0 0;accent-color:#2f6f4f}.ds-task strong,.ds-task small{display:block}.ds-task strong{font-weight:600}.ds-task small{margin-top:2px;color:#5f685e;font-size:13px}"
+      }
+    ],
+    "narrative": {
+      "northStar": "安静的工作台账",
+      "overview": "界面是一张长期使用的个人工作台账，而不是展示型产品页面。视觉应当克制、可靠、专注、温和，并通过轻微触感帮助使用者判断层级和可操作性。Soft UI 是必须保留的产品识别：它服务于记录、复盘和检索，不应演变为夸张的新拟态装饰。",
+      "keyCharacteristics": [
+        "工作优先：首屏直接进入记录、统计或设置，不使用营销式首屏和功能宣言。",
+        "安静耐看：大面积低对比中性色承载信息，松绿只负责关键动作和状态。",
+        "轻微触感：控件通过克制的凸起、内凹和按压反馈表达操作层级。",
+        "密度适中：面向 PC 的重复操作保持紧凑，但字段、表格和时间轴仍可快速扫描。",
+        "连续工作流：填写、问题记录、文档复盘、日报和周报属于同一条工作闭环。"
+      ],
+      "rules": [
+        { "section": "Colors", "name": "The 松绿稀缺 Rule", "text": "沉静松绿只用于主要动作、当前状态、选中反馈和关键指标；同一视区不应出现多个竞争性的绿色高亮。" },
+        { "section": "Colors", "name": "The Quiet Field Rule", "text": "中性表面必须占据视觉面积的绝大部分，让内容和操作自然浮现，而不是依赖高饱和色建立层级。" },
+        { "section": "Elevation & Depth", "name": "The Structural Depth Rule", "text": "只有主面板、可操作控件、输入区域和临时浮层可以获得深度；同层级容器不得通过叠加阴影制造卡片套卡片。" },
+        { "section": "Components", "name": "The Restrained Touch Rule", "text": "每个可操作元素都应在悬停、聚焦和按下时给出明确但短促的反馈；反馈以颜色、1px 级位移和阴影变化为主，不以装饰动画吸引注意。" }
+      ],
+      "dos": [
+        "保留 Soft UI，将它作为“安静的工作台账”的长期视觉识别。",
+        "让记录工作内容、时长、问题和关联复盘文档成为页面中最清晰的主路径。",
+        "使用中性表面和稀缺松绿建立层级，让长期使用保持舒适。",
+        "保持日报填写、日报统计和设置页面的基本布局、字段、统计口径与操作习惯。",
+        "为键盘焦点、错误、空状态、加载和推送结果提供明确反馈。",
+        "优先优化 PC 上的录入效率、扫描效率和跨页面连续性。"
+      ],
+      "donts": [
+        "不做营销页式首屏、夸张标题、卖点卡片阵列或展示型构图。",
+        "不过度卡片化，不创建卡片套卡片，也不让每段内容都悬浮。",
+        "不使用强烈玻璃效果、重度透明叠层或依赖背景模糊制造质感。",
+        "不加入花哨动效、弹跳、发光、持续漂浮或长时间页面转场。",
+        "不让 Soft UI 降低文字、边界、焦点或禁用状态的可辨识度。",
+        "不为视觉重构改变现有数据、接口、日报字段、统计口径、任务关联或推送流程。"
+      ]
+    }
+  }
+}

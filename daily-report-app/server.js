@@ -566,25 +566,13 @@ const routes = {
   },
   'GET /api/open-folder': (req, res) => {
     const fp = 'F:\\03COMMS\\14JMCOMMS\\11CTRL';
-    const logs = [];
-    // Method 1: cmd /c start with full paths
     try {
-      const c1 = spawn('C:\\Windows\\System32\\cmd.exe', ['/c', 'start', '""', fp], { shell: false, detached: true, stdio: 'ignore' });
-      c1.unref(); logs.push('cmd_ok');
-    } catch(e) { logs.push('cmd_err:' + e.message); }
-    // Method 2: explorer with full path
-    try {
-      const c2 = spawn('C:\\Windows\\explorer.exe', ['/n,/e,' + fp], { detached: true, stdio: 'ignore' });
-      c2.unref(); logs.push('explorer_ok');
-    } catch(e) { logs.push('explorer_err:' + e.message); }
-    // Method 3: VBS with Shell.Application
-    try {
-      const vbs = path.join(require('os').tmpdir(), 'of_' + Date.now() + '.vbs');
-      require('fs').writeFileSync(vbs, 'CreateObject("Shell.Application").Open "' + fp + '"', 'utf8');
-      const c3 = spawn('C:\\Windows\\System32\\wscript.exe', [vbs], { detached: true, stdio: 'ignore' });
-      c3.unref(); logs.push('vbs_ok');
-    } catch(e) { logs.push('vbs_err:' + e.message); }
-    sendJSON(res, { success: true, debug: logs.join('; ') });
+      const explorer = spawn('C:\\Windows\\explorer.exe', [fp], { detached: true, stdio: 'ignore' });
+      explorer.unref();
+      sendJSON(res, { success: true, debug: 'explorer_ok' });
+    } catch(e) {
+      sendJSON(res, { success: false, debug: 'explorer_err:' + e.message }, 500);
+    }
   },
 
   'GET /api/dates': (req, res) => {

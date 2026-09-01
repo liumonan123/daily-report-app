@@ -1,0 +1,1597 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>日报填写页 - 隔离布局预览</title>
+  <style>
+    :root {
+      --bg: #f7f8f5;
+      --surface: #edf3ed;
+      --surface-light: #f5f8f4;
+      --surface-deep: #dce9df;
+      --panel: rgba(255, 255, 255, 0.88);
+      --text: #20251f;
+      --text-secondary: #5f685e;
+      --text-tertiary: #8c958b;
+      --accent: #2f6f4f;
+      --accent-hover: #25593f;
+      --blue: #356cb8;
+      --amber: #a56a2a;
+      --violet: #7259a7;
+      --teal: #4e8e8b;
+      --danger: #c83d35;
+      --border: rgba(33, 42, 32, 0.10);
+      --soft-border: rgba(47, 111, 79, 0.12);
+      --focus: rgba(47, 111, 79, 0.20);
+      --radius-control: 8px;
+      --radius-card: 12px;
+      --radius-panel: 18px;
+      --shadow-panel: 0 26px 80px rgba(40, 55, 36, 0.12);
+      --shadow-raised: 10px 10px 24px rgba(76, 101, 84, 0.15), -9px -9px 22px rgba(255, 255, 255, 0.76), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      --shadow-control: 4px 4px 10px rgba(76, 101, 84, 0.13), -4px -4px 10px rgba(255, 255, 255, 0.76), inset 0 1px 0 rgba(255, 255, 255, 0.66);
+      --shadow-inset: inset 3px 3px 7px rgba(76, 101, 84, 0.11), inset -3px -3px 7px rgba(255, 255, 255, 0.78);
+      --transition: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      letter-spacing: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-width: 960px;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      letter-spacing: 0;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    ::selection {
+      background: rgba(47, 111, 79, 0.22);
+      color: var(--text);
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(47, 111, 79, 0.30) transparent;
+    }
+
+    *::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 8px;
+      background: rgba(47, 111, 79, 0.30);
+      background-clip: padding-box;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-rows: 64px minmax(0, 1fr);
+      height: 100dvh;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto minmax(220px, 1fr);
+      align-items: center;
+      gap: var(--space-5);
+      padding: 0 var(--space-6);
+      border-bottom: 1px solid var(--border);
+      background: rgba(247, 248, 245, 0.94);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .brand strong {
+      font-size: 17px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .preview-mark {
+      padding: 3px 8px;
+      border: 1px solid var(--soft-border);
+      border-radius: 9999px;
+      color: var(--text-secondary);
+      background: var(--surface-light);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding: var(--space-1);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.76);
+      box-shadow: 0 8px 24px rgba(40, 55, 36, 0.08);
+    }
+
+    .top-nav button {
+      min-height: 36px;
+      padding: 7px 14px;
+      border: 0;
+      border-radius: 9999px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color var(--transition), background var(--transition), box-shadow var(--transition);
+    }
+
+    .top-nav button:hover {
+      color: var(--text);
+      background: rgba(47, 111, 79, 0.08);
+    }
+
+    .top-nav button.active {
+      color: #fff;
+      background: var(--accent);
+      box-shadow: 3px 3px 8px rgba(47, 92, 65, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    }
+
+    .topbar-meta {
+      justify-self: end;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .workspace {
+      min-height: 0;
+      padding: var(--space-5) var(--space-6) var(--space-6);
+    }
+
+    #view-entry {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: var(--space-4);
+      width: min(1560px, 100%);
+      height: 100%;
+      margin: 0 auto;
+    }
+
+    .page-context {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr);
+      align-items: center;
+      gap: var(--space-5);
+      min-height: 48px;
+      padding: 0 var(--space-1);
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.3;
+      font-weight: 700;
+    }
+
+    .entry-date-card {
+      justify-self: center;
+    }
+
+    .date-nav {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .date-step,
+    .btn,
+    .btn-inline {
+      min-height: 40px;
+      border-radius: var(--radius-control);
+      cursor: pointer;
+      transition: transform var(--transition), background var(--transition), border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .date-step,
+    .btn-secondary,
+    .btn-inline {
+      border: 1px solid var(--soft-border);
+      background: var(--surface-light);
+      color: var(--text);
+      box-shadow: var(--shadow-control);
+    }
+
+    .date-step {
+      padding: 7px 12px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .date-step:hover,
+    .btn-secondary:hover,
+    .btn-inline:hover {
+      background: #fff;
+      transform: translateY(-1px);
+    }
+
+    .date-step:active,
+    .btn:active,
+    .btn-inline:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow-inset);
+    }
+
+    .date-nav input[type="date"] {
+      width: 152px;
+      min-height: 40px;
+      padding: 7px 11px;
+      border: 1px solid var(--soft-border);
+      border-radius: var(--radius-control);
+      background: var(--surface-light);
+      color: var(--text);
+      box-shadow: var(--shadow-inset);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .day-summary {
+      justify-self: end;
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+      color: var(--text-secondary);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    #dayHours {
+      color: var(--accent);
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .entry-split-layout {
+      display: grid;
+      grid-template-columns: minmax(600px, 1.85fr) minmax(300px, 0.85fr);
+      gap: var(--space-5);
+      min-height: 0;
+    }
+
+    .work-surface {
+      min-width: 0;
+      min-height: 0;
+      border: 1px solid var(--soft-border);
+      border-radius: var(--radius-card);
+      background: var(--surface);
+      box-shadow: var(--shadow-raised);
+    }
+
+    .entry-editor-card {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      overflow: hidden;
+    }
+
+    .surface-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      min-height: 58px;
+      padding: 13px var(--space-5);
+      border-bottom: 1px solid rgba(47, 111, 79, 0.10);
+    }
+
+    .surface-title-group {
+      min-width: 0;
+    }
+
+    .surface-title {
+      display: block;
+      font-size: 17px;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .surface-subtitle {
+      display: block;
+      margin-top: 2px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .editing-state {
+      display: none;
+      padding: 4px 9px;
+      border-radius: 9999px;
+      color: var(--accent);
+      background: var(--surface-deep);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .entry-editor-card.is-editing .editing-state {
+      display: inline-flex;
+    }
+
+    .entry-editor-grid {
+      display: grid;
+      grid-template-columns: 184px minmax(0, 1fr);
+      gap: var(--space-5);
+      min-height: 0;
+      padding: var(--space-5);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+    }
+
+    .entry-control-rail {
+      min-width: 0;
+      padding-right: var(--space-5);
+      border-right: 1px solid rgba(47, 111, 79, 0.13);
+    }
+
+    .group-label {
+      margin: 0 0 var(--space-4);
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.4;
+      font-weight: 700;
+    }
+
+    .form-group {
+      min-width: 0;
+    }
+
+    .form-group + .form-group {
+      margin-top: var(--space-3);
+    }
+
+    .form-group label,
+    .field-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2);
+      margin: 0 0 6px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.4;
+      font-weight: 600;
+    }
+
+    .label-note {
+      color: var(--text-tertiary);
+      font-size: 11px;
+      font-weight: 400;
+    }
+
+    input[type="text"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid var(--soft-border);
+      border-radius: var(--radius-control);
+      background: var(--surface-light);
+      color: var(--text);
+      box-shadow: var(--shadow-inset);
+      transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+    }
+
+    input[type="text"],
+    input[type="time"],
+    select {
+      padding: 7px 11px;
+    }
+
+    textarea {
+      display: block;
+      padding: 10px 12px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    input:hover,
+    select:hover,
+    textarea:hover {
+      background: #fff;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      outline: 3px solid rgba(47, 111, 79, 0.14);
+      outline-offset: 0;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: var(--text-tertiary);
+      opacity: 1;
+    }
+
+    [aria-invalid="true"] {
+      border-color: var(--danger) !important;
+      box-shadow: inset 0 0 0 1px rgba(200, 61, 53, 0.12) !important;
+    }
+
+    #inputHoursDisplay {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid rgba(47, 111, 79, 0.08);
+      border-radius: var(--radius-control);
+      background: var(--surface-deep);
+      color: var(--accent);
+      box-shadow: var(--shadow-inset);
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #inputHoursDisplay::after {
+      content: "自动计算";
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .entry-writing-area {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+      gap: var(--space-4);
+      min-width: 0;
+    }
+
+    .entry-writing-area .form-group + .form-group {
+      margin-top: 0;
+    }
+
+    .entry-field-wide {
+      grid-column: 1 / -1;
+    }
+
+    .compound-control {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-2);
+    }
+
+    .btn-inline {
+      min-width: 54px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .entry-content-field textarea {
+      min-height: 148px;
+    }
+
+    .entry-note-field {
+      padding-top: var(--space-1);
+      border-top: 1px solid rgba(47, 111, 79, 0.10);
+    }
+
+    .entry-note-field textarea {
+      min-height: 92px;
+    }
+
+    .progress-slider {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: var(--space-3);
+      min-height: 40px;
+      padding: 0 4px;
+      border-radius: var(--radius-control);
+      cursor: pointer;
+    }
+
+    .progress-slider:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .progress-slider-rail {
+      position: relative;
+      height: 8px;
+      border-radius: 9999px;
+      background: #d5e0d7;
+      box-shadow: inset 2px 2px 5px rgba(76, 101, 84, 0.13), inset -2px -2px 5px rgba(255, 255, 255, 0.72);
+    }
+
+    .progress-slider-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0;
+      border-radius: inherit;
+      background: var(--accent);
+      transition: width var(--transition);
+    }
+
+    .progress-tick {
+      position: absolute;
+      top: 2px;
+      width: 1px;
+      height: 4px;
+      background: rgba(32, 37, 31, 0.24);
+      transform: translateX(-50%);
+    }
+
+    .progress-slider-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 18px;
+      height: 18px;
+      border: 3px solid var(--surface-light);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 2px 3px 7px rgba(47, 92, 65, 0.26);
+      transform: translate(-50%, -50%);
+      transition: left var(--transition), transform var(--transition);
+    }
+
+    .progress-slider:hover .progress-slider-thumb {
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+
+    .progress-slider-value {
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .entry-form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--space-2);
+      min-height: 64px;
+      padding: var(--space-3) var(--space-5);
+      border-top: 1px solid rgba(47, 111, 79, 0.10);
+      background: rgba(237, 243, 237, 0.96);
+    }
+
+    .btn {
+      min-width: 112px;
+      padding: 8px 18px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 5px 5px 12px rgba(47, 92, 65, 0.22), -4px -4px 10px rgba(255, 255, 255, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      border-color: rgba(200, 61, 53, 0.18);
+      background: #fff7f5;
+      color: var(--danger);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    #todayRecordCard {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      overflow: hidden;
+    }
+
+    .timeline-summary {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+      white-space: nowrap;
+    }
+
+    #entryCount {
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .timeline-total {
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .record-list {
+      min-height: 0;
+      padding: var(--space-4) var(--space-4) var(--space-6);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+    }
+
+    .timeline-item {
+      --timeline-color: var(--accent);
+      --timeline-gap: 14px;
+      position: relative;
+      display: grid;
+      grid-template-columns: 62px 14px minmax(0, 1fr);
+      gap: var(--space-2);
+      padding-top: var(--timeline-gap);
+    }
+
+    .timeline-item:first-child {
+      padding-top: 0;
+    }
+
+    .timeline-item:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: calc(var(--timeline-gap) + 11px);
+      bottom: -15px;
+      left: 76px;
+      width: 1px;
+      background: rgba(47, 111, 79, 0.20);
+    }
+
+    .timeline-time {
+      padding-top: 3px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.45;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .timeline-time span {
+      display: block;
+      color: var(--text-tertiary);
+      font-size: 11px;
+    }
+
+    .timeline-node {
+      position: relative;
+      z-index: 1;
+      width: 10px;
+      height: 10px;
+      margin-top: 7px;
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      background: var(--timeline-color);
+      box-shadow: 0 0 0 1px var(--timeline-color);
+    }
+
+    .record-body {
+      min-width: 0;
+      padding: 0 0 var(--space-4);
+    }
+
+    .record-topline {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .record-project {
+      min-width: 0;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .record-hours {
+      flex: 0 0 auto;
+      color: var(--timeline-color);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .record-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px var(--space-2);
+      margin-top: 3px;
+      color: var(--text-tertiary);
+      font-size: 11px;
+    }
+
+    .record-content {
+      margin: var(--space-2) 0 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .record-note {
+      margin: var(--space-2) 0 0;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.50);
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: var(--space-3);
+      margin-top: var(--space-2);
+    }
+
+    .record-action {
+      min-height: 28px;
+      padding: 2px 0;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      transition: color var(--transition), text-decoration-color var(--transition);
+    }
+
+    .record-action:hover {
+      color: var(--accent);
+      text-decoration-color: currentColor;
+    }
+
+    .record-action.delete:hover {
+      color: var(--danger);
+    }
+
+    .timeline-footer {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--space-3);
+      align-items: center;
+      min-height: 52px;
+      padding: 10px var(--space-4);
+      border-top: 1px solid rgba(47, 111, 79, 0.10);
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(47, 111, 79, 0.10);
+    }
+
+    .empty-state {
+      display: grid;
+      place-items: center;
+      min-height: 220px;
+      padding: var(--space-8);
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .empty-state strong {
+      display: block;
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .empty-state p {
+      max-width: 24ch;
+      margin: var(--space-2) 0 0;
+      font-size: 13px;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 20;
+      right: var(--space-6);
+      bottom: var(--space-6);
+      min-width: 220px;
+      max-width: 360px;
+      padding: 11px 14px;
+      border: 1px solid var(--soft-border);
+      border-radius: var(--radius-control);
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity var(--transition), transform var(--transition), filter var(--transition);
+      filter: blur(2px);
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+
+    @media (max-width: 1180px) {
+      .topbar {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+      }
+
+      .top-nav button {
+        padding-inline: 10px;
+      }
+
+      .entry-split-layout {
+        grid-template-columns: minmax(590px, 1.7fr) minmax(286px, 0.8fr);
+        gap: var(--space-4);
+      }
+
+      .entry-editor-grid {
+        grid-template-columns: 166px minmax(0, 1fr);
+        gap: var(--space-4);
+        padding: var(--space-4);
+      }
+
+      .entry-control-rail {
+        padding-right: var(--space-4);
+      }
+
+      .entry-writing-area {
+        gap: var(--space-3);
+      }
+    }
+
+    @media (max-width: 960px) {
+      html,
+      body {
+        min-width: 0;
+        height: auto;
+        overflow: auto;
+      }
+
+      .app-shell {
+        height: auto;
+        min-height: 100dvh;
+      }
+
+      .topbar {
+        grid-template-columns: 1fr auto;
+      }
+
+      .top-nav {
+        display: none;
+      }
+
+      .workspace {
+        min-height: calc(100dvh - 64px);
+        padding: var(--space-4);
+      }
+
+      #view-entry {
+        height: auto;
+      }
+
+      .page-context {
+        grid-template-columns: 1fr auto;
+      }
+
+      .entry-date-card {
+        justify-self: end;
+      }
+
+      .day-summary {
+        display: none;
+      }
+
+      .entry-split-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .entry-editor-card,
+      #todayRecordCard {
+        min-height: 640px;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .preview-mark,
+      .topbar-meta {
+        display: none;
+      }
+
+      .page-context {
+        grid-template-columns: 1fr;
+      }
+
+      .entry-date-card {
+        justify-self: stretch;
+      }
+
+      .date-nav {
+        flex-wrap: wrap;
+      }
+
+      .date-nav input[type="date"] {
+        flex: 1;
+      }
+
+      .entry-editor-grid {
+        grid-template-columns: minmax(0, 1fr);
+        overflow: visible;
+      }
+
+      .entry-control-rail {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-3);
+        padding: 0 0 var(--space-4);
+        border-right: 0;
+        border-bottom: 1px solid rgba(47, 111, 79, 0.13);
+      }
+
+      .entry-control-rail .group-label {
+        grid-column: 1 / -1;
+        margin-bottom: 0;
+      }
+
+      .entry-control-rail .form-group + .form-group {
+        margin-top: 0;
+      }
+
+      .entry-writing-area {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .entry-field-wide {
+        grid-column: auto;
+      }
+
+      .entry-editor-card,
+      #todayRecordCard {
+        min-height: 0;
+      }
+
+      .entry-form-actions {
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong>日报与周报管理</strong>
+        <span class="preview-mark">隔离预览</span>
+      </div>
+      <nav class="top-nav" aria-label="主要视图">
+        <button class="active" type="button" data-preview-tab="entry">日报填写</button>
+        <button type="button" data-preview-tab="daily">日报统计</button>
+        <button type="button" data-preview-tab="weekly">周报统计</button>
+        <button type="button" data-preview-tab="text">文字周报</button>
+        <button type="button" data-preview-tab="tasks">待办任务池</button>
+        <button type="button" data-preview-tab="settings">设置</button>
+      </nav>
+      <div class="topbar-meta" id="clockText">2026年9月1日 星期二</div>
+    </header>
+
+    <main class="workspace">
+      <section id="view-entry" aria-labelledby="pageTitle">
+        <div class="page-context">
+          <h1 class="page-title" id="pageTitle">日报填写</h1>
+          <div class="entry-date-card">
+            <div class="date-nav">
+              <button class="date-step" id="entryPrevDay" type="button">前一天</button>
+              <input type="date" id="entryDate" aria-label="记录日期">
+              <button class="date-step" id="entryNextDay" type="button">后一天</button>
+              <button class="date-step" id="entryToday" type="button">今天</button>
+            </div>
+          </div>
+          <div class="day-summary"><span>已记录</span><strong id="dayHours">0.00 h</strong></div>
+        </div>
+
+        <div class="entry-split-layout">
+          <form class="work-surface entry-editor-card" id="entryForm" novalidate>
+            <div class="surface-header">
+              <div class="surface-title-group">
+                <span class="surface-title">添加记录</span>
+                <span class="surface-subtitle">时间、内容与复盘保持在一条录入路径</span>
+              </div>
+              <span class="editing-state" id="editingState">正在修改</span>
+            </div>
+
+            <div class="entry-editor-grid">
+              <aside class="entry-control-rail" aria-labelledby="timeGroupTitle">
+                <h2 class="group-label" id="timeGroupTitle">时间与进展</h2>
+                <div class="form-group">
+                  <label for="inputStart">开始时间</label>
+                  <input type="time" id="inputStart" value="08:30" step="60">
+                </div>
+                <div class="form-group">
+                  <label for="inputEnd">结束时间</label>
+                  <input type="time" id="inputEnd" value="09:00" step="60">
+                </div>
+                <div class="form-group">
+                  <span class="field-label">用时</span>
+                  <div id="inputHoursDisplay" aria-live="polite">0.50 h</div>
+                </div>
+                <div class="form-group">
+                  <label for="inputStatus">进展情况</label>
+                  <select id="inputStatus">
+                    <option value="已完成">已完成</option>
+                    <option value="开展中">开展中</option>
+                  </select>
+                </div>
+              </aside>
+
+              <div class="entry-writing-area">
+                <div class="form-group">
+                  <label for="inputProject">工作项目</label>
+                  <div class="compound-control">
+                    <input type="text" id="inputProject" list="projectList" placeholder="输入或选择">
+                    <button class="btn-inline" id="btnAddProject" type="button">新增</button>
+                  </div>
+                  <datalist id="projectList">
+                    <option value="个人工作台"></option>
+                    <option value="COMMS维护"></option>
+                  </datalist>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputCategory">工作分类</label>
+                  <div class="compound-control">
+                    <input type="text" id="inputCategory" list="categoryList" placeholder="输入或选择">
+                    <button class="btn-inline" id="btnAddCategory" type="button">新增</button>
+                  </div>
+                  <datalist id="categoryList">
+                    <option value="开发"></option>
+                    <option value="需求分析"></option>
+                    <option value="问题处理"></option>
+                  </datalist>
+                </div>
+
+                <div class="form-group entry-field-wide">
+                  <label for="inputSummary">相关模块</label>
+                  <input type="text" id="inputSummary" list="summaryList" placeholder="如：日报填写页、纸重计算器">
+                  <datalist id="summaryList">
+                    <option value="日报填写页"></option>
+                    <option value="日报推送"></option>
+                  </datalist>
+                </div>
+
+                <div class="form-group entry-field-wide entry-content-field">
+                  <label for="inputContent"><span>工作内容</span><span class="label-note">必填</span></label>
+                  <textarea id="inputContent" rows="6" placeholder="记录完成的工作、关键结果和下一步"></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputTask">关联任务</label>
+                  <select id="inputTask">
+                    <option value="">不关联任务</option>
+                    <option value="task-layout">日报填写页布局优化</option>
+                    <option value="task-push">日报推送稳定性</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <span class="field-label">任务完成度</span>
+                  <div class="progress-slider" id="inputTaskProgress" data-value="0" tabindex="0" role="slider" aria-label="任务完成度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="progress-slider-rail">
+                      <div class="progress-slider-fill"></div>
+                      <span class="progress-tick" style="left:25%"></span>
+                      <span class="progress-tick" style="left:50%"></span>
+                      <span class="progress-tick" style="left:75%"></span>
+                      <span class="progress-slider-thumb"></span>
+                    </div>
+                    <div class="progress-slider-value">0%</div>
+                  </div>
+                </div>
+
+                <div class="form-group entry-field-wide entry-note-field">
+                  <label for="inputNote"><span>备注 / 问题</span><span class="label-note">复盘入口</span></label>
+                  <textarea id="inputNote" rows="3" placeholder="记录问题、处理过程，或粘贴语雀及其他在线文档链接"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="entry-form-actions">
+              <button class="btn btn-secondary" id="btnCancelEdit" type="button" hidden>取消修改</button>
+              <button class="btn btn-primary" id="btnModifyRecord" type="button" hidden>保存修改</button>
+              <button class="btn btn-primary" id="btnAddRecord" type="submit">添加记录</button>
+            </div>
+          </form>
+
+          <aside class="work-surface" id="todayRecordCard" aria-labelledby="timelineTitle">
+            <div class="surface-header">
+              <div class="surface-title-group">
+                <span class="surface-title" id="timelineTitle">今日时间轴</span>
+                <span class="surface-subtitle" id="timelineDateLabel">2026年9月1日</span>
+              </div>
+              <div class="timeline-summary">
+                <span id="entryCount">0 条</span>
+                <strong class="timeline-total" id="timelineTotal">0.00 h</strong>
+              </div>
+            </div>
+            <div id="entryRecordList" class="record-list" aria-live="polite"></div>
+            <div class="timeline-footer">
+              <span><i class="status-dot"></i>记录已保存在预览内存</span>
+              <span id="completionSummary">完成 0 项</span>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const colors = ['#2f6f4f', '#356cb8', '#a56a2a', '#7259a7', '#4e8e8b'];
+      const dayNames = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+      let editingId = null;
+      let toastTimer = null;
+      let records = [
+        {
+          id: 1,
+          start: '08:30',
+          end: '09:20',
+          project: '个人工作台',
+          category: '需求分析',
+          summary: '日报填写页',
+          content: '梳理日报填写主路径，确认保留现有字段、左侧表单和右侧时间线。',
+          status: '已完成',
+          task: '日报填写页布局优化',
+          progress: 35,
+          note: '布局调整只在隔离预览中验证。'
+        },
+        {
+          id: 2,
+          start: '10:00',
+          end: '11:40',
+          project: 'COMMS维护',
+          category: '问题处理',
+          summary: '生产报表',
+          content: '核对报表统计口径和查询来源，整理可复用的排查顺序。',
+          status: '开展中',
+          task: '',
+          progress: 0,
+          note: '复盘文档：https://www.yuque.com/example/report-review'
+        },
+        {
+          id: 3,
+          start: '14:10',
+          end: '15:25',
+          project: '个人工作台',
+          category: '开发',
+          summary: '日报推送',
+          content: '验证次日早上的日报内容结构与时长汇总。',
+          status: '已完成',
+          task: '日报推送稳定性',
+          progress: 70,
+          note: ''
+        }
+      ];
+
+      function toDateValue(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function parseDateValue(value) {
+        const parts = value.split('-').map(Number);
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function formatChineseDate(value) {
+        const date = parseDateValue(value);
+        return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+      }
+
+      function minutes(value) {
+        const parts = value.split(':').map(Number);
+        return parts[0] * 60 + parts[1];
+      }
+
+      function hoursBetween(start, end) {
+        return Math.max(0, (minutes(end) - minutes(start)) / 60);
+      }
+
+      function showToast(message) {
+        const toast = $('toast');
+        toast.textContent = message;
+        toast.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2200);
+      }
+
+      function setProgress(value) {
+        const slider = $('inputTaskProgress');
+        const normalized = Math.max(0, Math.min(100, Math.round(value / 5) * 5));
+        slider.dataset.value = String(normalized);
+        slider.setAttribute('aria-valuenow', String(normalized));
+        slider.querySelector('.progress-slider-fill').style.width = `${normalized}%`;
+        slider.querySelector('.progress-slider-thumb').style.left = `${normalized}%`;
+        slider.querySelector('.progress-slider-value').textContent = `${normalized}%`;
+      }
+
+      function updateHoursDisplay() {
+        $('inputHoursDisplay').firstChild.nodeValue = `${hoursBetween($('inputStart').value, $('inputEnd').value).toFixed(2)} h`;
+      }
+
+      function updateDateContext() {
+        const value = $('entryDate').value;
+        const date = parseDateValue(value);
+        $('timelineDateLabel').textContent = formatChineseDate(value);
+        $('clockText').textContent = `${formatChineseDate(value)} ${dayNames[date.getDay()]}`;
+      }
+
+      function recordColor(record) {
+        const hour = Number(record.start.split(':')[0]);
+        if (hour < 10) return colors[0];
+        if (hour < 13) return colors[1];
+        if (hour < 16) return colors[2];
+        if (hour < 19) return colors[3];
+        return colors[4];
+      }
+
+      function appendText(parent, tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        element.textContent = text;
+        parent.appendChild(element);
+        return element;
+      }
+
+      function renderTimeline() {
+        const list = $('entryRecordList');
+        list.replaceChildren();
+        const sorted = records.slice().sort((a, b) => a.start.localeCompare(b.start));
+
+        if (!sorted.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          appendText(empty, 'strong', '', '今天还没有记录');
+          appendText(empty, 'p', '', '左侧添加第一段工作内容后，时间线会在这里出现。');
+          list.appendChild(empty);
+        } else {
+          let previousEnd = null;
+          sorted.forEach((record) => {
+            const item = document.createElement('article');
+            item.className = 'timeline-item';
+            item.dataset.id = String(record.id);
+            item.style.setProperty('--timeline-color', recordColor(record));
+            const gapMinutes = previousEnd ? Math.max(0, minutes(record.start) - minutes(previousEnd)) : 0;
+            item.style.setProperty('--timeline-gap', `${Math.min(48, 12 + gapMinutes * 0.18)}px`);
+
+            const time = appendText(item, 'div', 'timeline-time', record.start);
+            appendText(time, 'span', '', record.end);
+            const node = document.createElement('span');
+            node.className = 'timeline-node';
+            node.setAttribute('aria-hidden', 'true');
+            item.appendChild(node);
+
+            const body = document.createElement('div');
+            body.className = 'record-body';
+            const topline = document.createElement('div');
+            topline.className = 'record-topline';
+            appendText(topline, 'strong', 'record-project', record.project);
+            appendText(topline, 'span', 'record-hours', `${hoursBetween(record.start, record.end).toFixed(2)} h`);
+            body.appendChild(topline);
+
+            const meta = document.createElement('div');
+            meta.className = 'record-meta';
+            [record.category, record.summary, record.status].filter(Boolean).forEach((value) => appendText(meta, 'span', '', value));
+            body.appendChild(meta);
+            appendText(body, 'p', 'record-content', record.content);
+            if (record.note) appendText(body, 'p', 'record-note', record.note);
+
+            const actions = document.createElement('div');
+            actions.className = 'record-actions';
+            const editButton = appendText(actions, 'button', 'record-action', '编辑');
+            editButton.type = 'button';
+            editButton.addEventListener('click', () => startEditing(record.id));
+            const deleteButton = appendText(actions, 'button', 'record-action delete', '删除');
+            deleteButton.type = 'button';
+            deleteButton.addEventListener('click', () => deleteRecord(record.id));
+            body.appendChild(actions);
+            item.appendChild(body);
+            list.appendChild(item);
+            previousEnd = record.end;
+          });
+        }
+
+        const total = records.reduce((sum, record) => sum + hoursBetween(record.start, record.end), 0);
+        const completed = records.filter((record) => record.status === '已完成').length;
+        $('entryCount').textContent = `${records.length} 条`;
+        $('timelineTotal').textContent = `${total.toFixed(2)} h`;
+        $('dayHours').textContent = `${total.toFixed(2)} h`;
+        $('completionSummary').textContent = `完成 ${completed} 项`;
+      }
+
+      function readForm() {
+        const taskSelect = $('inputTask');
+        return {
+          start: $('inputStart').value,
+          end: $('inputEnd').value,
+          project: $('inputProject').value.trim(),
+          category: $('inputCategory').value.trim(),
+          summary: $('inputSummary').value.trim(),
+          content: $('inputContent').value.trim(),
+          status: $('inputStatus').value,
+          task: taskSelect.value ? taskSelect.options[taskSelect.selectedIndex].text : '',
+          progress: Number($('inputTaskProgress').dataset.value),
+          note: $('inputNote').value.trim()
+        };
+      }
+
+      function validateForm(record) {
+        const required = [
+          ['inputProject', record.project, '请填写工作项目'],
+          ['inputCategory', record.category, '请填写工作分类'],
+          ['inputSummary', record.summary, '请填写相关模块'],
+          ['inputContent', record.content, '请填写工作内容']
+        ];
+        document.querySelectorAll('[aria-invalid="true"]').forEach((element) => element.removeAttribute('aria-invalid'));
+        for (const [id, value, message] of required) {
+          if (!value) {
+            $(id).setAttribute('aria-invalid', 'true');
+            $(id).focus();
+            showToast(message);
+            return false;
+          }
+        }
+        if (hoursBetween(record.start, record.end) <= 0) {
+          $('inputEnd').setAttribute('aria-invalid', 'true');
+          $('inputEnd').focus();
+          showToast('结束时间需要晚于开始时间');
+          return false;
+        }
+        return true;
+      }
+
+      function clearContentFields() {
+        $('inputContent').value = '';
+        $('inputSummary').value = '';
+        $('inputNote').value = '';
+        $('inputTask').value = '';
+        setProgress(0);
+      }
+
+      function setEditingMode(id) {
+        editingId = id;
+        const editing = id !== null;
+        $('entryForm').classList.toggle('is-editing', editing);
+        $('btnAddRecord').hidden = editing;
+        $('btnModifyRecord').hidden = !editing;
+        $('btnCancelEdit').hidden = !editing;
+      }
+
+      function startEditing(id) {
+        const record = records.find((item) => item.id === id);
+        if (!record) return;
+        $('inputStart').value = record.start;
+        $('inputEnd').value = record.end;
+        $('inputProject').value = record.project;
+        $('inputCategory').value = record.category;
+        $('inputSummary').value = record.summary;
+        $('inputContent').value = record.content;
+        $('inputStatus').value = record.status;
+        $('inputNote').value = record.note;
+        const matchingTask = Array.from($('inputTask').options).find((option) => option.text === record.task);
+        $('inputTask').value = matchingTask ? matchingTask.value : '';
+        setProgress(record.progress);
+        updateHoursDisplay();
+        setEditingMode(id);
+        $('inputProject').focus();
+      }
+
+      function cancelEditing() {
+        setEditingMode(null);
+        clearContentFields();
+        showToast('已取消修改');
+      }
+
+      function deleteRecord(id) {
+        records = records.filter((record) => record.id !== id);
+        if (editingId === id) setEditingMode(null);
+        renderTimeline();
+        showToast('记录已从预览中删除');
+      }
+
+      function addRecord() {
+        const record = readForm();
+        if (!validateForm(record)) return;
+        record.id = Date.now();
+        records.push(record);
+        clearContentFields();
+        renderTimeline();
+        showToast('记录已添加到预览时间线');
+      }
+
+      function modifyRecord() {
+        const record = readForm();
+        if (!validateForm(record)) return;
+        const index = records.findIndex((item) => item.id === editingId);
+        if (index === -1) return;
+        records[index] = { ...record, id: editingId };
+        setEditingMode(null);
+        clearContentFields();
+        renderTimeline();
+        showToast('预览记录已更新');
+      }
+
+      function shiftDate(days) {
+        const date = parseDateValue($('entryDate').value);
+        date.setDate(date.getDate() + days);
+        $('entryDate').value = toDateValue(date);
+        updateDateContext();
+      }
+
+      function addDatalistValue(inputId, listId, label) {
+        const input = $(inputId);
+        const value = input.value.trim();
+        if (!value) {
+          input.focus();
+          showToast(`请先输入${label}`);
+          return;
+        }
+        const exists = Array.from($(listId).options).some((option) => option.value === value);
+        if (!exists) {
+          const option = document.createElement('option');
+          option.value = value;
+          $(listId).appendChild(option);
+        }
+        showToast(`${label}已加入预览选项`);
+      }
+
+      $('entryForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        addRecord();
+      });
+      $('btnModifyRecord').addEventListener('click', modifyRecord);
+      $('btnCancelEdit').addEventListener('click', cancelEditing);
+      $('btnAddProject').addEventListener('click', () => addDatalistValue('inputProject', 'projectList', '工作项目'));
+      $('btnAddCategory').addEventListener('click', () => addDatalistValue('inputCategory', 'categoryList', '工作分类'));
+      $('inputStart').addEventListener('input', updateHoursDisplay);
+      $('inputEnd').addEventListener('input', updateHoursDisplay);
+      $('entryPrevDay').addEventListener('click', () => shiftDate(-1));
+      $('entryNextDay').addEventListener('click', () => shiftDate(1));
+      $('entryToday').addEventListener('click', () => {
+        $('entryDate').value = toDateValue(new Date());
+        updateDateContext();
+      });
+      $('entryDate').addEventListener('change', updateDateContext);
+      $('inputTask').addEventListener('change', () => {
+        if (!$('inputTask').value) setProgress(0);
+      });
+
+      const slider = $('inputTaskProgress');
+      slider.addEventListener('pointerdown', (event) => {
+        const rail = slider.querySelector('.progress-slider-rail');
+        const rect = rail.getBoundingClientRect();
+        setProgress(((event.clientX - rect.left) / rect.width) * 100);
+      });
+      slider.addEventListener('keydown', (event) => {
+        const current = Number(slider.dataset.value);
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          setProgress(current - 5);
+        }
+        if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          setProgress(current + 5);
+        }
+        if (event.key === 'Home') {
+          event.preventDefault();
+          setProgress(0);
+        }
+        if (event.key === 'End') {
+          event.preventDefault();
+          setProgress(100);
+        }
+      });
+
+      document.querySelectorAll('[data-preview-tab]').forEach((button) => {
+        if (button.dataset.previewTab !== 'entry') {
+          button.addEventListener('click', () => showToast('当前隔离预览仅包含日报填写页'));
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+          event.preventDefault();
+          editingId === null ? addRecord() : modifyRecord();
+        }
+      });
+
+      $('entryDate').value = toDateValue(new Date());
+      updateDateContext();
+      updateHoursDisplay();
+      setProgress(0);
+      renderTimeline();
+    })();
+  </script>
+</body>
+</html>
