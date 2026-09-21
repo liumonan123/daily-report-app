@@ -570,11 +570,18 @@ document.getElementById('btnAddRecord').addEventListener('click', async function
 
   try {
     await api('/api/records', { method:'POST', body: JSON.stringify(record) });
+    const endParts = record.endTime.split(':').map(Number);
+    const nextEndMinutes = (endParts[0] * 60 + endParts[1] + 30) % (24 * 60);
+    document.getElementById('inputStart').value = record.endTime;
+    document.getElementById('inputEnd').value = String(Math.floor(nextEndMinutes / 60)).padStart(2, '0') + ':' + String(nextEndMinutes % 60).padStart(2, '0');
+    document.getElementById('inputProject').value = '';
+    document.getElementById('inputCategory').value = '';
     document.getElementById('inputContent').value = '';
     document.getElementById('inputSummary').value = '';
     document.getElementById('inputNote').value = '';
     document.getElementById('inputTask').value = '';
     setProgressSlider(document.getElementById('inputTaskProgress'), 0, true);
+    updateHoursDisplay();
     await Promise.all([loadEntryRecords(), loadProjects(), loadCategories(), loadTasks(true)]);
     setFeedback('entryFormStatus', '记录已添加', 'success');
     notify('记录已添加到当日时间轴', 'success');
