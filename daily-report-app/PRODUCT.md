@@ -40,7 +40,7 @@ web
 
 ## Evidence on Hand
 
-- 当前可运行代码位于本项目，前端入口为 `public/index.html`、`public/css/style.css` 和 `public/js/app.js`，服务端入口为 `server.js`。
+- 当前可运行代码分别位于 `web/` 和 `desktop/`，两端各自包含 `public/index.html`、`public/css/style.css`、`public/js/app.js` 和 `server.js`。根目录 `server.js` 仅为既有开机启动路径提供兼容入口；待确认的风格演示位于 `desktop/preview/`。
 - 现有本地数据默认保存在 `D:\ReportData`，可作为兼容性验证和真实工作流验证的依据。
 - 现有实现已经包含日报记录、任务关联、日/周统计、文本报告以及 Server酱/企业微信推送相关能力。
 - 当前没有可用于对外宣传的客户案例、评价、商业数据或效果指标，未来设计和文案不得虚构这些证据。

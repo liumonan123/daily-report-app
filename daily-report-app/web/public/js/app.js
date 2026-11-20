@@ -441,6 +441,67 @@ let entryDate = todayStr();
 const entryInput = document.getElementById('entryDate');
 let currentEntryRecords = [];
 let entryLoadSeq = 0;
+let entrySaving = false;
+const entryTemplates = {
+  daily: { name: '日报', start: '08:30', end: '08:45' },
+  weekly: { name: '周报', start: '10:00', end: '11:00' },
+  meeting: { name: '周例会', start: '11:00', end: '12:00' }
+};
+
+document.getElementById('inputTemplate').addEventListener('change', function() {
+  if (eid || entrySaving) return;
+  const template = entryTemplates[this.value];
+  if (!template) return;
+  document.getElementById('inputProject').value = '公司内部';
+  ['inputCategory', 'inputSummary', 'inputContent'].forEach(function(id) {
+    document.getElementById(id).value = template.name;
+  });
+  document.getElementById('inputStart').value = template.start;
+  document.getElementById('inputEnd').value = template.end;
+  document.getElementById('inputStatus').value = '已完成';
+  document.getElementById('inputNote').value = '';
+  document.getElementById('inputTask').value = '';
+  setProgressSlider(document.getElementById('inputTaskProgress'), 0, true);
+  ['inputProject', 'inputCategory', 'inputSummary', 'inputContent', 'inputEnd'].forEach(function(id) {
+    markFieldInvalid(id, false);
+  });
+  this.value = '';
+  setFeedback('entryFormStatus', '', '');
+  updateHoursDisplay();
+});
+
+function setEntrySaving(saving) {
+  entrySaving = saving;
+  ['entryDate', 'entryPrevDay', 'entryNextDay', 'entryToday', 'btnModifyRecord', 'btnCancelEdit'].forEach(function(id) {
+    document.getElementById(id).disabled = saving;
+  });
+  document.getElementById('btnAddRecord').disabled = saving || !!eid;
+  document.getElementById('inputTemplate').disabled = saving || !!eid;
+}
+
+function fillNextEntryTime(records) {
+  const latestEnd = records.reduce(function(latest, record) {
+    const minutes = timeToMinutes(record.endTime);
+    return minutes === null ? latest : Math.max(latest, minutes);
+  }, -1);
+  if (latestEnd < 0) return '当日没有可用的结束时间，未更新起止时间';
+  const formatTime = minutes => String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+  document.getElementById('inputStart').value = formatTime(latestEnd);
+  document.getElementById('inputEnd').value = latestEnd + 30 < 24 * 60 ? formatTime(latestEnd + 30) : '';
+  updateHoursDisplay();
+  return latestEnd + 30 < 24 * 60 ? '' : '下一条记录的结束时间将达到次日，请调整日期或起止时间';
+}
+
+async function finishEntrySave(record, message) {
+  if (entryInput.value !== record.date) return;
+  cancelEdit();
+  const [records] = await Promise.all([loadEntryRecords(), loadProjects(), loadCategories(), loadTasks(true)]);
+  if (entryInput.value !== record.date) return;
+  // A failed or superseded reload must not use the previous day's cached list.
+  const warning = records ? fillNextEntryTime(records) : '当日记录重新读取失败，未更新起止时间，请刷新后重试';
+  setFeedback('entryFormStatus', message + (warning ? '，但' + warning : ''), warning ? 'warning' : 'success');
+  notify(message, 'success');
+}
 
 document.getElementById('entryRecordList').addEventListener('click', function(event) {
   var button = event.target.closest('[data-entry-action]');
@@ -487,18 +548,19 @@ function updateEntrySummary(records) {
 
 async function loadEntryRecords() {
   const seq = ++entryLoadSeq;
+  const date = entryDate;
   const list = document.getElementById('entryRecordList');
   list.setAttribute('aria-busy', 'true');
   try {
-    const d = await api('/api/records?date=' + entryDate);
-    if (seq !== entryLoadSeq) return;
+    const d = await api('/api/records?date=' + date);
+    if (seq !== entryLoadSeq || date !== entryDate) return null;
     currentEntryRecords = d.records || [];
     updateEntrySummary(d.records);
     document.getElementById('entryCount').textContent = d.records.length + ' 条记录';
     if (d.records.length === 0) {
       document.getElementById('summaryList').innerHTML = '';
       list.innerHTML = '<div class="empty-state"><strong>今天还没有记录</strong><p>完成左侧第一条工作记录后，时间轴会在这里出现。</p></div>';
-      return;
+      return d.records;
     }
     // Populate summary datalist with today's unique summaries
     document.getElementById('summaryList').innerHTML = [...new Set(d.records.map(r => r.summary).filter(Boolean))].map(s => '<option value="' + escapeHtml(s) + '">').join('');
@@ -509,9 +571,11 @@ async function loadEntryRecords() {
     });
     list.classList.add('timeline-list');
     list.innerHTML = layoutTimeline(records).map(buildTimelineItem).join('');
+    return d.records;
   } catch(e) {
-    if (seq !== entryLoadSeq) return;
+    if (seq !== entryLoadSeq || date !== entryDate) return null;
     list.innerHTML = '<div class="empty-state is-error"><strong>记录加载失败</strong><p>' + escapeHtml(errorMessage(e, '请检查本地服务后重试')) + '</p><button class="btn btn-secondary" type="button" onclick="loadEntryRecords()">重新加载</button></div>';
+    return null;
   } finally {
     if (seq === entryLoadSeq) list.setAttribute('aria-busy', 'false');
   }
@@ -563,32 +627,21 @@ function validateEntryForm(record) {
 }
 
 document.getElementById('btnAddRecord').addEventListener('click', async function() {
+  if (entrySaving || eid) return;
   const record = readEntryForm();
   if (!validateEntryForm(record)) return;
   const button = document.getElementById('btnAddRecord');
   setButtonBusy(button, true, '正在添加...');
+  setEntrySaving(true);
 
   try {
     await api('/api/records', { method:'POST', body: JSON.stringify(record) });
-    const endParts = record.endTime.split(':').map(Number);
-    const nextEndMinutes = (endParts[0] * 60 + endParts[1] + 30) % (24 * 60);
-    document.getElementById('inputStart').value = record.endTime;
-    document.getElementById('inputEnd').value = String(Math.floor(nextEndMinutes / 60)).padStart(2, '0') + ':' + String(nextEndMinutes % 60).padStart(2, '0');
-    document.getElementById('inputProject').value = '';
-    document.getElementById('inputCategory').value = '';
-    document.getElementById('inputContent').value = '';
-    document.getElementById('inputSummary').value = '';
-    document.getElementById('inputNote').value = '';
-    document.getElementById('inputTask').value = '';
-    setProgressSlider(document.getElementById('inputTaskProgress'), 0, true);
-    updateHoursDisplay();
-    await Promise.all([loadEntryRecords(), loadProjects(), loadCategories(), loadTasks(true)]);
-    setFeedback('entryFormStatus', '记录已添加', 'success');
-    notify('记录已添加到当日时间轴', 'success');
+    await finishEntrySave(record, '记录已添加');
   } catch(e) {
     setFeedback('entryFormStatus', '添加失败：' + errorMessage(e, '请稍后重试'), 'error');
   } finally {
     setButtonBusy(button, false);
+    setEntrySaving(false);
   }
 });
 
@@ -902,6 +955,7 @@ if(editor)editor.classList.toggle('is-editing',active);
 }
 
 function populateEdit(id){
+if(entrySaving)return;
 var el=document.querySelector('.record-item[data-id='+String.fromCharCode(34)+id+String.fromCharCode(34)+']');
 if(!el)return;
 var rec=currentEntryRecords.find(function(r){return String(r.id)===String(id);});
@@ -923,6 +977,8 @@ sel.value=rec.taskId;
 }
 setProgressSlider(document.getElementById('inputTaskProgress'), rec.taskProgress||0, true);
 updateHoursDisplay();eid=id;
+document.getElementById('inputTemplate').value='';
+document.getElementById('inputTemplate').disabled=true;
 document.getElementById('btnAddRecord').disabled=true;
 document.getElementById('btnModifyRecord').style.display='';
 document.getElementById('btnCancelEdit').style.display='';
@@ -939,7 +995,9 @@ document.getElementById('inputSummary').value='';
 document.getElementById('inputNote').value='';
 document.getElementById('inputTask').value='';
 setProgressSlider(document.getElementById('inputTaskProgress'), 0, true);
-document.getElementById('btnAddRecord').disabled=false;
+document.getElementById('btnAddRecord').disabled=entrySaving;
+document.getElementById('inputTemplate').value='';
+document.getElementById('inputTemplate').disabled=entrySaving;
 document.getElementById('btnModifyRecord').style.display='none';
 document.getElementById('btnCancelEdit').style.display='none';
 setEntryEditingState(false);
@@ -948,22 +1006,21 @@ if(document.getElementById('entryFormStatus').classList.contains('is-error')||do
 }
 
 async function updateRecord(){
-if(!eid)return;
+if(!eid||entrySaving)return;
 var record=readEntryForm();
 record.id=eid;
 if(!validateEntryForm(record))return;
 var button=document.getElementById('btnModifyRecord');
 setButtonBusy(button,true,'正在保存...');
+setEntrySaving(true);
 try{
 await api('/api/records',{method:'PUT',body:JSON.stringify(record)});
-cancelEdit();
-await Promise.all([loadEntryRecords(),loadProjects(),loadCategories(),loadTasks(true)]);
-setFeedback('entryFormStatus','记录已更新','success');
-notify('工作记录已更新','success');
+await finishEntrySave(record,'记录已更新');
 }catch(e){
 setFeedback('entryFormStatus','保存失败：'+errorMessage(e,'请稍后重试'),'error');
 }finally{
 setButtonBusy(button,false);
+setEntrySaving(false);
 }
 }
 

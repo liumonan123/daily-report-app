@@ -1,0 +1,10 @@
+{
+  "name": "daily-report-web",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Browser version of the daily and weekly report tool",
+  "scripts": {
+    "start": "node server.js",
+    "start:server": "node server.js"
+  }
+}

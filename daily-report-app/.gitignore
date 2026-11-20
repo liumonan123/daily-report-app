@@ -1,0 +1,7 @@
+node_modules/
+.pnpm-store/
+out/
+desktop/outputs/electron-check/*
+!desktop/outputs/electron-check/verify.cjs
+desktop/preview/verification/
+*.log

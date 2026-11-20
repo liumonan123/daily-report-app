@@ -1,0 +1,37 @@
+[
+  {
+    "original": "server.js",
+    "bytes": 26896,
+    "sha256": "D21AB0F35C3045846D72A55A107C469D0E84B7D993603102202368DFE18F23F8"
+  },
+  {
+    "original": "public/index.html",
+    "bytes": 20295,
+    "sha256": "014A947E43E1C923FE647D29D0767239D5349A90D667B5C3911F0BBB9E7EA666"
+  },
+  {
+    "original": "public/css/style.css",
+    "bytes": 84061,
+    "sha256": "B70D8E12E91C4CB6C79F730CA850BE08C994C13C2D397F5252F58B41044A29B3"
+  },
+  {
+    "original": "public/js/app.js",
+    "bytes": 47044,
+    "sha256": "1FA99E011895601C0CB504E7222FCC585EE8784048E231366BD8CFA7DACD7CD2"
+  },
+  {
+    "original": "public/js/settings.js",
+    "bytes": 6563,
+    "sha256": "53B9056CF21B317B6EDB6E7F90207145D8EFCFA99B563D4169DFC5715E6EC3EF"
+  },
+  {
+    "original": "scripts/push-daily.ps1",
+    "bytes": 1309,
+    "sha256": "6B883DAB4DBB3BA36B67F479B36C233C057E47B5A3160A3E14FD5F635539E75E"
+  },
+  {
+    "original": "scripts/push-weekly.ps1",
+    "bytes": 363,
+    "sha256": "65BF8B219EDF5D09D2CF01CA4BB88A31179E68DA6219AE6979FEFE8A9CD868EF"
+  }
+]

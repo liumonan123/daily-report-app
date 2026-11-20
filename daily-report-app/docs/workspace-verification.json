@@ -1,0 +1,12 @@
+{
+  "verifiedAt": "2026-11-20T02:53:48.680Z",
+  "temporaryRoot": "C:\\Users\\JZFC\\AppData\\Local\\Temp\\report-workspace-check-VU2Dce",
+  "results": [
+    "All 14 shared production source copies match the pre-move SHA-256 manifest",
+    "web/server.js: startup, original UI, isolated persistence and summary passed",
+    "desktop/server.js: startup, original UI, isolated persistence and summary passed",
+    "server.js: startup, original UI, isolated persistence and summary passed",
+    "Relocated Electron entry renders all six unchanged production tabs on an isolated test port",
+    "All verification services and the Electron test window stopped"
+  ]
+}
