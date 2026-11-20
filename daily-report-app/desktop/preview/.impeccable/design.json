@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-20",
+  "title": "日报与周报管理 · 玻璃风格演示",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "操作蓝" },
+      "workspace": { "role": "neutral", "displayName": "冰白工作区" },
+      "glass": { "role": "neutral", "displayName": "半透明玻璃白" }
+    },
+    "shadows": [
+      {
+        "name": "glass",
+        "value": "0 12px 32px rgba(49, 63, 87, 0.08), 0 1px 3px rgba(49, 63, 87, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(255, 255, 255, 0.42)",
+        "purpose": "Navigation and glass panels."
+      }
+    ],
+    "motion": [
+      { "name": "control", "value": "180ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Control color and shadow feedback." },
+      { "name": "press", "value": "130ms ease-out", "purpose": "Button transform feedback; active entry is 80ms." },
+      { "name": "navigation", "value": "280ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Selection highlight travel." },
+      { "name": "view", "value": "160ms ease-out", "purpose": "Brief view opacity transition." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Blue primary command.",
+      "html": "<button class=\"ds-primary\">添加记录</button>",
+      "css": ".ds-primary{font:500 15px system-ui;padding:8px 20px;border:1px solid rgba(0,77,171,.26);border-radius:8px;color:white;background:linear-gradient(180deg,#1878e4,#0865cc);box-shadow:0 4px 9px rgba(8,101,204,.20),inset 0 1px 0 rgba(255,255,255,.30);transition:transform 130ms ease-out,background 180ms ease}.ds-primary:hover{background:linear-gradient(180deg,#0d6dd5,#0055b4);transform:translateY(-1px)}.ds-primary:focus-visible{outline:2px solid #0865cc;outline-offset:2px}.ds-primary:active{transform:translateY(1px) scale(.975)}@media(prefers-reduced-motion:reduce){.ds-primary:hover,.ds-primary:active{transform:none}}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "description": "Light glass secondary command.",
+      "html": "<button class=\"ds-secondary\">今天</button>",
+      "css": ".ds-secondary{font:500 15px system-ui;padding:8px 20px;border:1px solid rgba(57,68,87,.16);border-radius:8px;color:#22252b;background:rgba(255,255,255,.76);box-shadow:0 2px 4px rgba(49,63,87,.06),inset 0 1px 0 white;transition:transform 130ms ease-out,background 180ms ease}.ds-secondary:hover{color:#175cae;background:white;transform:translateY(-1px)}.ds-secondary:focus-visible{outline:2px solid #0865cc;outline-offset:2px}.ds-secondary:active{transform:translateY(1px) scale(.975)}@media(prefers-reduced-motion:reduce){.ds-secondary:hover,.ds-secondary:active{transform:none}}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Readable input with distinct focus and error states.",
+      "html": "<input class=\"ds-input\" placeholder=\"输入或选择\" aria-label=\"工作项目\">",
+      "css": ".ds-input{font:15px system-ui;padding:8px 12px;border:1px solid rgba(57,68,87,.21);border-radius:8px;color:#22252b;background:rgba(255,255,255,.78);caret-color:#0865cc}.ds-input::placeholder{color:#626c79}.ds-input:hover{border-color:rgba(57,68,87,.35)}.ds-input:focus-visible{outline:2px solid #0865cc;outline-offset:2px}.ds-input[aria-invalid=true]{border-color:#b7343e;background:#fce9ec;box-shadow:0 0 0 3px rgba(183,52,62,.14)}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "Glass segmented navigation; actual highlight motion is supplied by glass.js.",
+      "html": "<nav class=\"ds-nav\"><button aria-current=\"page\">日报填写</button><button>日报统计</button></nav>",
+      "css": ".ds-nav{display:inline-flex;gap:4px;padding:4px;border:1px solid rgba(255,255,255,.88);border-radius:9999px;background:rgba(255,255,255,.54);backdrop-filter:blur(24px) saturate(150%)}.ds-nav button{font:14px system-ui;padding:8px 18px;border:0;border-radius:9999px;color:#535b68;background:transparent}.ds-nav button[aria-current]{color:#175cae;background:linear-gradient(165deg,white,rgba(239,245,255,.86));box-shadow:0 3px 8px rgba(49,63,87,.10)}.ds-nav button:hover{color:#0865cc;background:rgba(255,255,255,.52)}.ds-nav button:focus-visible{outline:2px solid #0865cc;outline-offset:2px}"
+    },
+    {
+      "name": "Glass Panel",
+      "kind": "card",
+      "description": "Material for existing work panels, without changing layout.",
+      "html": "<section class=\"ds-glass\">今日时间轴</section>",
+      "css": ".ds-glass{font:16px system-ui;padding:18px 20px;border:1px solid rgba(255,255,255,.88);border-radius:8px;color:#22252b;background:rgba(255,255,255,.56);box-shadow:0 12px 32px rgba(49,63,87,.08),0 1px 3px rgba(49,63,87,.05),inset 0 1px 0 white;backdrop-filter:blur(22px) saturate(140%)}"
+    },
+    {
+      "name": "Status",
+      "kind": "chip",
+      "description": "Semantic completed status.",
+      "html": "<span class=\"ds-status\">已完成</span>",
+      "css": ".ds-status{display:inline-flex;font:12px system-ui;padding:2px 7px;border:1px solid rgba(35,117,71,.22);border-radius:9999px;color:#237547;background:#e7f5ed}"
+    }
+  ],
+  "narrative": {
+    "northStar": "浅色玻璃工作台",
+    "overview": "Preview only, pending human approval. Preserve the six existing views, field geometry, business scripts and production styling.",
+    "keyCharacteristics": ["Light glass materials", "Readable work surfaces", "Brief operation feedback", "Independent synthetic data"],
+    "rules": [
+      { "name": "Preview Boundary", "body": "Do not apply this proposal to production until the user confirms it.", "section": "elevation" },
+      { "name": "State Clarity", "body": "Invalid fields retain red borders and pale-red fill in focused and blurred states.", "section": "colors" }
+    ],
+    "dos": ["Preserve existing layout and controls.", "Respect reduced motion.", "Keep preview requests in memory."],
+    "donts": ["Do not forward production API requests.", "Do not imply human approval or deployment.", "Do not add sound or looping background animation."]
+  }
+}

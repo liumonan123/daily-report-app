@@ -1,0 +1,421 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>日报与周报管理 · macOS 玻璃风格演示 · 示例数据</title>
+<meta name="description" content="本地日报、周报记录与统计工具">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/glass.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+
+<!-- ===== 启动遮罩：请更新本地SVN代码 ===== -->
+<div id="splashOverlay" class="splash-overlay">
+  <div class="splash-content">
+    <div class="splash-ring">
+      <svg class="splash-ring-svg" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="2"/>
+        <circle class="splash-ring-arc" cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="220"/>
+      </svg>
+      <div class="splash-ring-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+        </svg>
+      </div>
+    </div>
+    <div class="splash-text"><span class="splash-char" style="animation-delay:0s">请</span><span class="splash-char" style="animation-delay:0.06s">更</span><span class="splash-char" style="animation-delay:0.12s">新</span><span class="splash-char" style="animation-delay:0.18s">本</span><span class="splash-char" style="animation-delay:0.24s">地</span><span class="splash-char" style="animation-delay:0.30s">S</span><span class="splash-char" style="animation-delay:0.36s">V</span><span class="splash-char" style="animation-delay:0.42s">N</span><span class="splash-char" style="animation-delay:0.48s">代</span><span class="splash-char" style="animation-delay:0.54s">码</span></div>
+    <div class="splash-dots"><span></span><span></span><span></span></div>
+    <a class="splash-path" href="javascript:void(0)" onclick="fetch('/api/open-folder')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      <span>F:\03COMMS\14JMCOMMS\11CTRL</span>
+    </a>
+    <button class="splash-btn" id="splashConfirm">确定</button>
+  </div>
+</div>
+<section class="hero-section">
+
+<nav class="pill-navbar" aria-label="主导航">
+  <div class="pill-nav-left">
+    <svg class="brand-logo" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M 128 192 L 128 256 L 64.5 256 L 32 223 L 0 192 L 0 128 L 64 128 Z M 256 192 L 256 256 L 192.5 256 L 160 223 L 128 192 L 128 128 L 192 128 Z M 128 64 L 128 128 L 64.5 128 L 32 95 L 0 64 L 0 0 L 64 0 Z M 256 64 L 256 128 L 192.5 128 L 160 95 L 128 64 L 128 0 L 192 0 Z" fill="white"/>
+    </svg>
+    <span class="brand-text">Daily Report</span>
+  </div>
+  <div class="pill-nav-center">
+    <button class="pill-tab-btn tab-btn active" data-tab="entry">日报填写</button>
+    <button class="pill-tab-btn tab-btn" data-tab="daily">日报统计</button>
+    <button class="pill-tab-btn tab-btn" data-tab="weekly">周报统计</button>
+    <button class="pill-tab-btn tab-btn" data-tab="text">文字周报</button>
+    <button class="pill-tab-btn tab-btn" data-tab="tasks">待办任务池</button>
+    <button class="pill-tab-btn tab-btn" data-tab="settings">设置</button>
+  </div>
+  <div class="pill-nav-right">
+    <span class="pill-date" id="headerDate"></span>
+  </div>
+</nav>
+
+<div class="app-panel" style="top:50%;left:50%;transform:translate(-50%,-50%);width:70vw;height:70vh;max-width:calc(100% - 64px);max-height:calc(100vh - 120px);">
+
+  <div class="mobile-panel-tabs" role="navigation" aria-label="页面导航">
+    <button class="pill-tab-btn tab-btn active" data-tab="entry">日报填写</button>
+    <button class="pill-tab-btn tab-btn" data-tab="daily">日报统计</button>
+    <button class="pill-tab-btn tab-btn" data-tab="weekly">周报统计</button>
+    <button class="pill-tab-btn tab-btn" data-tab="text">文字周报</button>
+    <button class="pill-tab-btn tab-btn" data-tab="tasks">待办任务池</button>
+    <button class="pill-tab-btn tab-btn" data-tab="settings">设置</button>
+  </div>
+
+  <div id="view-entry" class="tab-content active" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden">
+    <div class="entry-page-context">
+      <h1 class="entry-page-title">日报填写</h1>
+      <div class="entry-date-card">
+      <div class="date-nav">
+        <button id="entryPrevDay" type="button" aria-label="前一天">&larr;</button>
+        <input type="date" id="entryDate" aria-label="记录日期">
+        <button id="entryNextDay" type="button" aria-label="后一天">&rarr;</button>
+        <button class="btn btn-secondary" id="entryToday" type="button">今天</button>
+      </div>
+      </div>
+      <div class="entry-day-summary"><span>已记录</span><strong id="entryDayHours">0.00 h</strong></div>
+    </div>
+    <div class="entry-split-layout">
+    <div class="card entry-editor-card">
+      <div class="card-header entry-surface-header">
+        <div class="entry-surface-heading">
+          <span class="card-title">添加记录</span>
+          <span class="entry-surface-subtitle">时间、内容与复盘保持在一条录入路径</span>
+        </div>
+        <span class="entry-editing-state" id="entryEditingState">正在修改</span>
+      </div>
+      <div class="entry-editor-grid">
+        <div class="entry-control-rail">
+        <h2 class="entry-group-label">时间与进展</h2>
+        <div class="form-group">
+          <label for="inputStart">开始时间</label>
+          <input type="time" id="inputStart" value="08:30" step="60">
+        </div>
+        <div class="form-group">
+          <label for="inputEnd">结束时间</label>
+          <input type="time" id="inputEnd" value="09:00" step="60">
+        </div>
+        <div class="form-group">
+          <label>用时 <span class="entry-label-hint">自动</span></label>
+          <div id="inputHoursDisplay">0.5 h</div>
+        </div>
+        <div class="form-group">
+          <label for="inputStatus">进展情况</label>
+          <select id="inputStatus">
+            <option value="已完成">已完成</option>
+            <option value="开展中">开展中</option>
+          </select>
+        </div>
+        </div>
+
+        <div class="entry-writing-area">
+        <div class="form-group entry-field-wide">
+          <label for="inputTemplate">常用项</label>
+          <select id="inputTemplate">
+            <option value="">选择常用项</option>
+            <option value="daily">日报</option>
+            <option value="weekly">周报</option>
+            <option value="meeting">周例会</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="inputProject">工作项目</label>
+          <div class="entry-compound-control">
+            <input type="text" id="inputProject" list="projectList" placeholder="输入或选择" maxlength="80" autocomplete="off">
+            <button class="btn-icon" id="btnAddProject" type="button" title="添加为新项目">新增</button>
+          </div>
+          <datalist id="projectList"></datalist>
+        </div>
+        <div class="form-group">
+          <label for="inputCategory">工作分类</label>
+          <div class="entry-compound-control">
+            <input type="text" id="inputCategory" list="categoryList" placeholder="输入或选择" maxlength="80" autocomplete="off">
+            <button class="btn-icon" id="btnAddCategory" type="button" title="添加为新分类">新增</button>
+          </div>
+          <datalist id="categoryList"></datalist>
+        </div>
+        <div class="form-group entry-field-wide">
+          <label for="inputSummary">相关模块</label>
+          <input type="text" id="inputSummary" list="summaryList" placeholder="如: 开发UI报表、纸重计算器..." maxlength="120" autocomplete="off">
+          <datalist id="summaryList"></datalist>
+        </div>
+        <div class="form-group entry-field-wide entry-content-field">
+          <label for="inputContent">工作内容 <span class="entry-required">必填</span></label>
+          <textarea id="inputContent" rows="6" placeholder="记录完成了什么、当前结果和下一步..." maxlength="4000" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="inputTask">关联任务</label>
+          <select id="inputTask">
+            <option value="">不关联任务</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>任务完成度</label>
+          <div class="progress-slider" id="inputTaskProgress" data-value="0" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="任务完成度">
+            <div class="progress-slider-rail">
+              <div class="progress-slider-fill"></div>
+              <span class="progress-tick" style="left:25%"></span>
+              <span class="progress-tick" style="left:50%"></span>
+              <span class="progress-tick" style="left:75%"></span>
+              <span class="progress-slider-thumb"></span>
+            </div>
+            <div class="progress-slider-value">0%</div>
+          </div>
+        </div>
+        <div class="form-group entry-field-wide entry-note-field">
+          <label for="inputNote">备注 / 问题 <span class="entry-label-hint">复盘入口</span></label>
+          <textarea id="inputNote" rows="3" placeholder="记录问题、判断和处理结果；可粘贴语雀或其他在线文档链接..." maxlength="2000"></textarea>
+        </div>
+        </div>
+      </div>
+      <div class="entry-form-actions">
+        <div class="form-feedback" id="entryFormStatus" role="status" aria-live="polite"></div>
+        <button class="btn btn-primary" id="btnAddRecord" type="button">添加记录</button>
+        <button class="btn btn-primary" id="btnModifyRecord" type="button" style="display:none">保存修改</button>
+        <button class="btn btn-secondary" id="btnCancelEdit" type="button" style="display:none">取消修改</button>
+      </div>
+    </div>
+    <div class="card" id="todayRecordCard">
+      <div class="card-header entry-surface-header">
+        <div class="entry-surface-heading">
+          <span class="card-title">今日时间轴</span>
+          <span class="entry-surface-subtitle" id="entryTimelineDate"></span>
+        </div>
+        <div class="entry-timeline-summary">
+          <span id="entryCount"></span>
+          <strong id="entryTimelineHours">0.00 h</strong>
+        </div>
+      </div>
+      <div id="entryRecordList" class="record-list"></div>
+    </div>
+  </div>
+
+    </div>
+
+  <div id="view-daily" class="tab-content">
+    <div class="card">
+      <div class="date-nav">
+        <button id="dailyPrevDay">&larr;</button>
+        <input type="date" id="dailyDate">
+        <button id="dailyNextDay">&rarr;</button>
+        <button class="btn btn-secondary" id="dailyToday">今天</button>
+      </div>
+      <div id="dailySummary">
+        <div class="empty-state"><div class="icon">📋</div><p>选择日期查看日报统计</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-weekly" class="tab-content">
+    <div class="card">
+      <div class="date-nav">
+        <button id="weeklyPrev">&larr;</button>
+        <span class="week-label" id="weekLabel">选择周次</span>
+        <button id="weeklyNext">&rarr;</button>
+        <button class="btn btn-secondary" id="weeklyThisWeek">本周</button>
+        <button class="btn btn-secondary" id="weeklyLastWeek">上周</button>
+      </div>
+      <div id="weeklySummary">
+        <div class="empty-state"><div class="icon">📊</div><p>选择周次查看周报统计</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-text" class="tab-content">
+    <div class="card">
+      <div class="date-nav">
+        <button id="textPrev">&larr;</button>
+        <span class="week-label" id="textLabel">选择周次</span>
+        <button id="textNext">&rarr;</button>
+        <button class="btn btn-secondary" id="textThisWeek">本周</button>
+        <button class="btn btn-secondary" id="textLastWeek">上周</button>
+      </div>
+      <div class="text-report-actions">
+        <button class="btn btn-secondary" id="btnCopyText">复制</button>
+      </div>
+      <textarea id="textContent" placeholder="选择周次查看周报" readonly></textarea>
+    </div>
+  </div>
+
+  <div id="view-tasks" class="tab-content">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">任务概览</span>
+      </div>
+      <div class="task-dashboard" id="taskDashboard"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" id="taskFormTitle">新增任务</span>
+      </div>
+      <div class="form-row task-form-primary-row">
+        <div class="form-group task-title-field">
+          <label for="taskTitle">任务标题 <span class="entry-required">必填</span></label>
+          <input type="text" id="taskTitle" placeholder="输入需要跟踪的任务" maxlength="120" required>
+        </div>
+        <div class="form-group">
+          <label for="taskProject">工作项目</label>
+          <input type="text" id="taskProject" list="projectList" placeholder="输入或选择" maxlength="80" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="taskCategory">工作分类</label>
+          <input type="text" id="taskCategory" list="categoryList" placeholder="输入或选择" maxlength="80" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group task-priority-field">
+          <label for="taskPriority">重要程度</label>
+          <select id="taskPriority">
+            <option value="normal">普通</option>
+            <option value="important">重要</option>
+            <option value="urgent">紧急</option>
+          </select>
+        </div>
+        <div class="form-group task-progress-field">
+          <label>完成度</label>
+          <div class="progress-slider" id="taskProgress" data-value="0" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="任务完成度">
+            <div class="progress-slider-rail">
+              <div class="progress-slider-fill"></div>
+              <span class="progress-tick" style="left:25%"></span>
+              <span class="progress-tick" style="left:50%"></span>
+              <span class="progress-tick" style="left:75%"></span>
+              <span class="progress-slider-thumb"></span>
+            </div>
+            <div class="progress-slider-value">0%</div>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="taskDescription">任务说明</label>
+          <textarea id="taskDescription" rows="2" placeholder="记录任务背景、口径或当前阻塞点" maxlength="2000"></textarea>
+        </div>
+      </div>
+      <div class="task-form-actions">
+        <div class="form-feedback" id="taskFormStatus" role="status" aria-live="polite"></div>
+        <button class="btn btn-secondary" id="btnCancelTaskEdit" style="display:none">取消修改</button>
+        <button class="btn btn-primary" id="btnSaveTask">保存任务</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">未完成任务</span>
+      </div>
+      <div id="pendingTaskList" class="task-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">已完成任务</span>
+      </div>
+      <div id="completedTaskList" class="task-list"></div>
+    </div>
+  </div>
+
+  <div id="view-settings" class="tab-content">
+    <div class="card" id="pushSettingsCard">
+      <div class="card-header">
+        <span class="card-title">推送设置</span>
+      </div>
+      <div class="alert-info">
+        <strong>每天早上 8:30</strong> 将昨天的日报推送到微信。
+        你需要先注册一个推送服务：
+        <ol>
+          <li>打开 <a href="https://sct.ftqq.com" target="_blank" rel="noopener noreferrer">sct.ftqq.com</a> 用微信扫码登录</li>
+          <li>复制你的 SendKey（形如 SCT123456...）</li>
+          <li>粘贴到下方输入框，保存并测试</li>
+        </ol>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="pushChannel">推送通道</label>
+          <select id="pushChannel">
+            <option value="serverchan">Server酱（推荐·个人微信）</option>
+            <option value="wecom">企业微信群机器人</option>
+          </select>
+        </div>
+      </div>
+      <div id="serverchanConfig">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="pushServerchanKey">Server酱 SendKey</label>
+            <div class="secret-control">
+              <input type="password" id="pushServerchanKey" placeholder="SCT123456... 从 sct.ftqq.com 获取" maxlength="256" autocomplete="off" spellcheck="false">
+              <button class="btn btn-secondary secret-toggle" type="button" data-target="pushServerchanKey" aria-pressed="false">显示</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="wecomConfig" hidden>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="pushWecomWebhook">企微机器人 Webhook URL</label>
+            <div class="secret-control">
+              <input type="password" id="pushWecomWebhook" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=..." maxlength="512" autocomplete="off" spellcheck="false">
+              <button class="btn btn-secondary secret-toggle" type="button" data-target="pushWecomWebhook" aria-pressed="false">显示</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form-row settings-toggle-row">
+        <label class="settings-checkbox" for="pushEnabled">
+          <input type="checkbox" id="pushEnabled"> 启用每日自动推送
+        </label>
+      </div>
+      <div class="settings-actions">
+        <button class="btn btn-primary" id="btnSavePush">保存设置</button>
+        <button class="btn btn-secondary" id="btnTestPush">发送测试</button>
+        <span id="pushStatus" class="form-feedback" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">定时任务</span>
+      </div>
+      <p class="settings-description">
+        配置推送并保存后，以管理员身份打开 PowerShell，依次执行以下两条命令：
+      </p>
+      <div class="scheduler-label">日报推送（每天 8:30）</div>
+      <div class="scheduler-command" id="schedulerCommandDaily">正在加载...</div>
+      <div class="scheduler-label">周报推送（每周一 9:00）</div>
+      <div class="scheduler-command" id="schedulerCommandWeekly">正在加载...</div>
+      <p class="settings-note">
+        每条命令只需执行一次，Windows 定时任务会在指定时间自动运行。如需更新，先删除旧任务再重新创建。
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">关于</span>
+      </div>
+      <p class="settings-about">
+        日报与周报管理工具 v1.5<br>
+        数据存储: D:/ReportData<br>
+        零依赖 · 纯本地运行
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<div class="bottom-gradient"></div>
+</section>
+
+<div id="toastRegion" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script src="js/preview-data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/glass.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
