@@ -1,9 +1,20 @@
-﻿{
+{
   "name": "daily-report-app",
-  "version": "1.4",
+  "version": "1.4.0",
   "description": "日报与周报管理工具",
-  "main": "server.js",
+  "author": "JZFC",
+  "productName": "日报与周报管理工具",
+  "main": "electron/main.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "electron .",
+    "start:server": "node server.js",
+    "package": "electron-forge package",
+    "make": "electron-forge make"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^8.0.1",
+    "@electron-forge/maker-squirrel": "^8.0.1",
+    "@electron-forge/maker-zip": "^8.0.1",
+    "electron": "^45.3.4"
   }
 }

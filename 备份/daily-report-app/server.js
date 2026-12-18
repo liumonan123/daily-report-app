@@ -596,13 +596,56 @@ const server = http.createServer((req, res) => {
  });
 });
 
-server.listen(PORT, () => {
+let startPromise = null;
+
+function logServerStarted() {
   console.log('========================================');
   console.log('  日报与周报管理工具 v1.4');
   console.log('  http://localhost:' + PORT);
   console.log('  数据: ' + DATA_DIR);
   console.log('========================================');
-});
+}
+
+function startServer() {
+  if (server.listening) return Promise.resolve(server);
+  if (startPromise) return startPromise;
+
+  startPromise = new Promise((resolve, reject) => {
+    const onListening = () => {
+      server.removeListener('error', onError);
+      logServerStarted();
+      resolve(server);
+    };
+    const onError = error => {
+      server.removeListener('listening', onListening);
+      reject(error);
+    };
+
+    server.once('listening', onListening);
+    server.once('error', onError);
+    server.listen(PORT, '127.0.0.1');
+  }).finally(() => {
+    startPromise = null;
+  });
+
+  return startPromise;
+}
+
+function stopServer() {
+  if (!server.listening) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    server.close(error => error ? reject(error) : resolve());
+  });
+}
+
+if (require.main === module) {
+  startServer().catch(error => {
+    console.error('服务器启动失败:', error.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { server, startServer, stopServer, PORT, DATA_DIR };
 
 
 

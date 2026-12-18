@@ -7,7 +7,50 @@ function formatDate(d) {
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 function todayStr() { return formatDate(new Date()); }
-function escapeHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escapeHtml(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function errorMessage(error, fallback) {
+  if (error && error.name === 'AbortError') return '请求超时，请稍后重试';
+  return error && error.message ? error.message : fallback;
+}
+
+function setFeedback(target, message, type) {
+  var el = typeof target === 'string' ? document.getElementById(target) : target;
+  if (!el) return;
+  el.textContent = message || '';
+  el.className = 'form-feedback' + (message && type ? ' is-' + type : '');
+}
+
+function setButtonBusy(button, busy, busyLabel) {
+  if (!button) return;
+  if (busy) {
+    button.dataset.idleLabel = button.textContent;
+    button.textContent = busyLabel || '处理中...';
+  } else if (button.dataset.idleLabel) {
+    button.textContent = button.dataset.idleLabel;
+    delete button.dataset.idleLabel;
+  }
+  button.disabled = busy;
+  button.setAttribute('aria-busy', String(busy));
+}
+
+function notify(message, type) {
+  var region = document.getElementById('toastRegion');
+  if (!region || !message) return;
+  region.textContent = message;
+  region.className = 'toast-region is-visible is-' + (type || 'info');
+  clearTimeout(notify.timer);
+  notify.timer = setTimeout(function() {
+    region.classList.remove('is-visible');
+  }, 2800);
+}
+
+function markFieldInvalid(id, invalid) {
+  var field = document.getElementById(id);
+  if (!field) return;
+  field.classList.toggle('is-invalid', !!invalid);
+  field.setAttribute('aria-invalid', String(!!invalid));
+}
 
 function calcHours(start, end) {
   if (!start || !end) return 0;
@@ -31,7 +74,7 @@ function weekLabel(m) {
 function getWeekNumber(d) { const s = new Date(d.getFullYear(),0,1); return Math.ceil(((d-s)/86400000 + s.getDay() + 1) / 7); }
 
 function statusClass(st) {
-    const m = { '已完成':'status-completed','开展中':'status-progress','部分完成':'status-partial','未完成':'status-incomplete','已暂停':'status-paused','已取消':'status-cancelled','已取消':'status-cancelled' };
+    const m = { '已完成':'status-completed','开展中':'status-progress','部分完成':'status-partial','未完成':'status-incomplete','已暂停':'status-paused','已取消':'status-cancelled' };
   return m[st]||'status-default';
 }
 
@@ -50,34 +93,18 @@ function timelineAccent(startTime, idx) {
   return palette[idx % palette.length];
 }
 
-function timeRangeLabel(r) {
-  if (r.startTime && r.endTime) return r.startTime + ' - ' + r.endTime;
-  return r.startTime || r.endTime || '';
-}
-
 function timeToMinutes(value) {
   const parts = String(value || '').split(':').map(Number);
   return parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1]) ? parts[0] * 60 + parts[1] : null;
 }
 
 function layoutTimeline(records) {
-  const items = records.map(function(r, idx) {
+  var previousEnd = null;
+  return records.map(function(r, idx) {
     const start = timeToMinutes(r.startTime);
-    const end = timeToMinutes(r.endTime);
-    return { r: r, idx: idx, start: start, end: end, duration: start !== null && end !== null && end > start ? end - start : 0 };
-  });
-  const timed = items.filter(function(item) { return item.duration > 0; });
-  const axisStart = timed.length ? Math.min.apply(null, timed.map(function(item) { return item.start; })) : 0;
-  const axisEnd = timed.length ? Math.max.apply(null, timed.map(function(item) { return item.end; })) : 1;
-  const total = Math.max(axisEnd - axisStart, 1);
-  return items.map(function(item) {
-    const start = item.duration > 0 ? item.start : axisStart;
-    return {
-      r: item.r,
-      idx: item.idx,
-      top: (start - axisStart) / total * 100,
-      height: item.duration > 0 ? item.duration / total * 100 : 0
-    };
+    const gapMinutes = previousEnd !== null && start !== null ? Math.max(0, start - previousEnd) : 0;
+    previousEnd = timeToMinutes(r.endTime);
+    return { r: r, idx: idx, gap: Math.min(48, 12 + gapMinutes * 0.18) };
   });
 }
 
@@ -85,47 +112,45 @@ function buildTimelineItem(item) {
   const r = item.r;
   const idx = item.idx;
   const accent = timelineAccent(r.startTime, idx);
-  const timeStr = timeRangeLabel(r);
-  const project = r.project ? '<span class="record-project">' + escapeHtml(r.project) + '</span>' : '';
-  const category = r.category ? '<span class="record-category">' + escapeHtml(r.category) + '</span>' : '';
+  const project = escapeHtml(r.project || r.summary || '未命名工作');
+  const meta = [r.category, r.summary].filter(Boolean).map(function(value) {
+    return '<span>' + escapeHtml(value) + '</span>';
+  }).join('');
   const status = r.status ? '<span class="record-status ' + statusClass(r.status) + '">' + escapeHtml(r.status) + '</span>' : '';
-  const summary = escapeHtml(r.summary || r.project || r.category || '未填写');
-  const note = r.note ? '<div class="timeline-note">备注：' + escapeHtml(r.note) + '</div>' : '';
-  const bubbleDirection = item.top + item.height / 2 > 55 ? ' timeline-bubble-up' : '';
-  return '<div class="record-item timeline-item' + bubbleDirection + '" data-id="' + r.id + '" style="--timeline-accent:' + accent + ';--timeline-top:' + item.top + '%;--timeline-height:' + item.height + '%">' +
-    '<div class="timeline-gutter">' +
-      '<div class="record-time timeline-time"><span>' + escapeHtml(r.startTime || '') + '</span></div>' +
-      '<span class="timeline-dot"></span>' +
-      '<span class="timeline-segment"></span>' +
-    '</div>' +
-    '<div class="record-body timeline-body">' +
-      '<div class="record-title">' + project + category + '</div>' +
-      '<div class="record-content">' + escapeHtml(r.content) + '</div>' +
-      '<div class="record-meta">' +
-        '<span class="record-hours">' + r.hours + 'h</span>' + status +
-      '</div>' +
+  const note = r.note ? '<p class="record-note">' + escapeHtml(r.note) + '</p>' : '';
+  return '<article class="record-item timeline-item" data-id="' + escapeHtml(r.id) + '" style="--timeline-color:' + accent + ';--timeline-gap:' + item.gap + 'px">' +
+    '<div class="timeline-time">' + escapeHtml(r.startTime || '') + '<span>' + escapeHtml(r.endTime || '') + '</span></div>' +
+    '<span class="timeline-node" aria-hidden="true"></span>' +
+    '<div class="record-body">' +
+      '<div class="record-topline"><strong class="record-project">' + project + '</strong><span class="record-hours">' + escapeHtml(r.hours || 0) + ' h</span></div>' +
+      '<div class="record-meta">' + meta + status + '</div>' +
+      '<p class="record-content">' + escapeHtml(r.content || '（无工作内容）') + '</p>' +
       note +
-      '<div class="timeline-bubble">' +
-        '<div class="timeline-bubble-time">' + escapeHtml(timeStr) + (r.hours ? ' · ' + r.hours + ' h' : '') + '</div>' +
-        '<div class="timeline-bubble-line"><span class="timeline-bubble-label">相关模块</span><span>' + summary + '</span></div>' +
-        '<div class="timeline-bubble-line"><span class="timeline-bubble-label">工作进度</span><span>' + (r.status ? escapeHtml(r.status) : '未填写') + '</span></div>' +
-        '<div class="timeline-bubble-line"><span class="timeline-bubble-label">工作内容</span><span>' + escapeHtml(r.content) + '</span></div>' +
+      '<div class="record-actions">' +
+        '<button class="record-action" type="button" data-entry-action="edit">编辑</button>' +
+        '<button class="record-action delete" type="button" data-entry-action="delete">删除</button>' +
       '</div>' +
     '</div>' +
-    '<div class="record-actions">' +
-      '<button class="btn-icon" onclick="editRecord(\'' + r.id + '\')" title="编辑">&#9998;</button>' +
-      '<button class="btn-icon danger" onclick="deleteRecord(\'' + r.id + '\')" title="删除">&#10005;</button>' +
-    '</div>' +
-  '</div>';
+  '</article>';
 }
 
 // ===== API =====
 async function api(path, opts = {}) {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
-  return res.json();
+  const controller = new AbortController();
+  const timeout = setTimeout(function() { controller.abort(); }, 12000);
+  try {
+    const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts, signal: controller.signal });
+    const data = await res.json().catch(function() { return {}; });
+    if (!res.ok) throw new Error(data.message || data.error || ('请求失败（' + res.status + '）'));
+    return data;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 var tasks = [];
 var editingTaskId = null;
+var tasksLoaded = false;
+var tasksLoadPromise = null;
 
 function nearestProgress(value) {
   return [0, 25, 50, 75, 100].reduce(function(best, item) {
@@ -142,6 +167,7 @@ function setProgressSlider(slider, value, snapping) {
     setTimeout(function() { slider.classList.remove('is-snapping'); }, 420);
   }
   slider.dataset.value = String(v);
+  slider.setAttribute('aria-valuenow', String(Math.round(v)));
   slider.querySelector('.progress-slider-fill').style.width = v + '%';
   slider.querySelector('.progress-slider-thumb').style.left = v + '%';
   slider.querySelector('.progress-slider-value').textContent = Math.round(v) + '%';
@@ -176,6 +202,17 @@ function initProgressSlider(id) {
   }
   slider.addEventListener('pointerup', endDrag);
   slider.addEventListener('pointercancel', endDrag);
+  slider.addEventListener('keydown', function(e) {
+    var current = getProgressSliderValue(id);
+    var next = current;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = current - 25;
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = current + 25;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = 100;
+    else return;
+    e.preventDefault();
+    setProgressSlider(slider, next, true);
+  });
   setProgressSlider(slider, slider.dataset.value || 0, true);
 }
 
@@ -199,13 +236,26 @@ function renderTaskOptions() {
   if (pending.some(function(t) { return t.id === old; })) sel.value = old;
 }
 
-async function loadTasks() {
-  try {
-    var d = await api('/api/tasks');
-    tasks = d.tasks || [];
+async function loadTasks(force) {
+  if (tasksLoadPromise) return tasksLoadPromise;
+  if (tasksLoaded && !force) {
     renderTaskOptions();
     renderTasks();
-  } catch(e) { console.log(e); }
+    return tasks;
+  }
+  tasksLoadPromise = api('/api/tasks').then(function(d) {
+    tasks = d.tasks || [];
+    tasksLoaded = true;
+    renderTaskOptions();
+    renderTasks();
+    return tasks;
+  }).catch(function(e) {
+    setFeedback('taskFormStatus', errorMessage(e, '任务加载失败'), 'error');
+    return tasks;
+  }).finally(function() {
+    tasksLoadPromise = null;
+  });
+  return tasksLoadPromise;
 }
 
 function renderTasks() {
@@ -217,13 +267,13 @@ function renderTasks() {
   var important = tasks.filter(function(t) { return t.priority === 'important'; }).length;
   var urgent = tasks.filter(function(t) { return t.priority === 'urgent'; }).length;
   dash.innerHTML = [
-    ['总任务数', total],
-    ['未完成', pending],
-    ['已完成', done],
-    ['重要任务', important],
-    ['紧急任务', urgent]
+    ['总任务数', total, 'is-info'],
+    ['未完成', pending, 'is-warning'],
+    ['已完成', done, 'is-success'],
+    ['重要任务', important, 'is-selected'],
+    ['紧急任务', urgent, 'is-error']
   ].map(function(item) {
-    return '<div class="task-stat"><div class="task-stat-value">' + item[1] + '</div><div class="task-stat-label">' + item[0] + '</div></div>';
+    return '<div class="task-stat ' + item[2] + '"><div class="task-stat-value">' + item[1] + '</div><div class="task-stat-label">' + item[0] + '</div></div>';
   }).join('');
 
   renderTaskList('pendingTaskList', tasks.filter(function(t) { return t.status !== 'completed'; }));
@@ -248,7 +298,7 @@ function renderTaskList(id, list) {
         '<div class="task-meta">' +
           (t.project ? '<span>' + escapeHtml(t.project) + '</span>' : '') +
           (t.category ? '<span>' + escapeHtml(t.category) + '</span>' : '') +
-          '<span>' + priorityText(t.priority) + '</span>' +
+          '<span class="task-priority priority-' + escapeHtml(t.priority || 'normal') + '">' + priorityText(t.priority) + '</span>' +
           '<span>' + (t.progress || 0) + '%</span>' +
         '</div>' +
         (t.description ? '<div class="task-desc">' + escapeHtml(t.description) + '</div>' : '') +
@@ -260,79 +310,42 @@ function renderTaskList(id, list) {
     '</div>';
   }).join('');
 }
- // ===== Tab 切换（1秒滑入滑出） =====
-var tabOrder = ['entry','daily','weekly','text','tasks','settings'];
-var tabSwitching = false;
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', function() {
-    if (tabSwitching) return;
-    var tabName = btn.dataset.tab;
-    var newView = document.getElementById('view-' + tabName);
-    if (!newView || newView.classList.contains('active')) return;
+// ===== 页签切换 =====
+function loadTabData(tabName) {
+  if (tabName === 'daily') renderDailySummary();
+  else if (tabName === 'weekly') renderWeeklySummary();
+  else if (tabName === 'text') renderTextReport();
+  else if (tabName === 'tasks') loadTasks();
+  else if (tabName === 'settings' && typeof loadSettings === 'function') loadSettings();
+  else if (tabName === 'entry') {
+    loadEntryRecords();
+    Promise.all([loadProjects(), loadCategories(), loadTasks()]);
+  }
+}
 
-    var oldView = document.querySelector('.tab-content.active');
-    tabSwitching = true;
-
-    // 计算滑出方向（向前还是向后）
-var oldIdx = -1;
-    if (oldView) {
-      var oldTab = oldView.id.replace('view-', '');
-      oldIdx = tabOrder.indexOf(oldTab);
-    }
-    var newIdx = tabOrder.indexOf(tabName);
-    var forward = newIdx > oldIdx;
-
-    // 1)
-document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
-    btn.classList.add('active');
-
-    // 2) 
-if (oldView) {
-      oldView.classList.remove('tab-slide-in-right', 'tab-slide-in-left');
-      if (forward) {
-        oldView.classList.add('tab-slide-out-left');
-      } else {
-        oldView.classList.add('tab-slide-out-right');
-      }
-
-      //
-if (oldView.id === 'view-entry') {
-        var tc = document.getElementById('todayRecordCard');
-        if (tc) tc.style.display = 'none';
-      }
-    }
-
-    //
-setTimeout(function() {
-      if (oldView) {
-        oldView.style.display = 'none';
-        oldView.classList.remove('active', 'tab-slide-out-left', 'tab-slide-out-right');
-      }
-
-      newView.style.display = 'block';
-      newView.classList.add('active');
-      if (forward) {
-        newView.classList.add('tab-slide-in-right');
-      } else {
-        newView.classList.add('tab-slide-in-left');
-      }
-
-      // 4) 
-if (tabName === 'daily') renderDailySummary();
-      else if (tabName === 'weekly') renderWeeklySummary();
-      else if (tabName === 'text') renderTextReport();
-      else if (tabName === 'tasks') loadTasks();
-      else if (tabName === 'entry') { loadEntryRecords(); loadProjects(); loadCategories(); loadTasks();
-        var tc = document.getElementById('todayRecordCard');
-        if (tc) tc.style.display = ''; }
-
-      // 5) 1 秒后清除滑入 class
-setTimeout(function() {
-        newView.classList.remove('tab-slide-in-right', 'tab-slide-in-left');
-        tabSwitching = false;
-      }, 1000);
-    }, 1000);
+function activateTab(tabName) {
+  var newView = document.getElementById('view-' + tabName);
+  if (!newView || newView.classList.contains('active')) return;
+  var oldView = document.querySelector('.tab-content.active');
+  document.querySelectorAll('.tab-btn').forEach(function(button) {
+    var selected = button.dataset.tab === tabName;
+    button.classList.toggle('active', selected);
+    if (selected) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
   });
+  if (oldView) {
+    oldView.style.display = 'none';
+    oldView.classList.remove('active', 'tab-enter');
+  }
+  newView.style.display = tabName === 'entry' || tabName === 'text' ? 'flex' : 'block';
+  newView.classList.add('active', 'tab-enter');
+  setTimeout(function() { newView.classList.remove('tab-enter'); }, 180);
+  loadTabData(tabName);
+}
+
+document.querySelectorAll('.tab-btn').forEach(function(button) {
+  if (button.classList.contains('active')) button.setAttribute('aria-current', 'page');
+  button.addEventListener('click', function() { activateTab(button.dataset.tab); });
 });
 
 function updateHeaderDate() {
@@ -361,28 +374,52 @@ async function loadCategories() {
 document.getElementById('btnAddProject').addEventListener('click', async () => {
   const inp = document.getElementById('inputProject');
   const project = inp.value.trim();
-  if (!project) return;
+  if (!project) {
+    markFieldInvalid('inputProject', true);
+    setFeedback('entryFormStatus', '请先输入工作项目', 'warning');
+    inp.focus();
+    return;
+  }
+  const button = document.getElementById('btnAddProject');
+  setButtonBusy(button, true, '添加中');
   try {
     const d = await api('/api/projects', { method:'POST', body: JSON.stringify({ project }) });
     if (d.success) {
       await loadProjects();
       inp.value = project;
+      notify('工作项目已加入选项', 'success');
     }
-  } catch(e) { console.log(e); }
+  } catch(e) {
+    setFeedback('entryFormStatus', '项目添加失败：' + errorMessage(e, '请稍后重试'), 'error');
+  } finally {
+    setButtonBusy(button, false);
+  }
 });
 
 document.getElementById('btnAddCategory').addEventListener('click', async () => {
   const inp = document.getElementById('inputCategory');
   const cat = inp.value.trim();
-  if (!cat) return;
+  if (!cat) {
+    markFieldInvalid('inputCategory', true);
+    setFeedback('entryFormStatus', '请先输入工作分类', 'warning');
+    inp.focus();
+    return;
+  }
+  const button = document.getElementById('btnAddCategory');
+  setButtonBusy(button, true, '添加中');
   try {
     const d = await api('/api/categories', { method:'POST', body: JSON.stringify({ category: cat }) });
     if (d.success) {
       await loadCategories();
       // 重新设置输入
 inp.value = cat;
+      notify('工作分类已加入选项', 'success');
     }
-  } catch(e) { console.log(e); }
+  } catch(e) {
+    setFeedback('entryFormStatus', '分类添加失败：' + errorMessage(e, '请稍后重试'), 'error');
+  } finally {
+    setButtonBusy(button, false);
+  }
 });
 
 // ===== 时间自动计算 =====
@@ -392,8 +429,8 @@ function updateHoursDisplay() {
   const h = calcHours(start, end);
   document.getElementById('inputHoursDisplay').textContent = h + ' h';
 }
-document.getElementById('inputStart').addEventListener('change', updateHoursDisplay);
-document.getElementById('inputEnd').addEventListener('change', updateHoursDisplay);
+document.getElementById('inputStart').addEventListener('input', updateHoursDisplay);
+document.getElementById('inputEnd').addEventListener('input', updateHoursDisplay);
 document.getElementById('inputTask').addEventListener('change', function() {
   var task = selectedTask();
   setProgressSlider(document.getElementById('inputTaskProgress'), task ? task.progress : 0, true);
@@ -402,6 +439,78 @@ document.getElementById('inputTask').addEventListener('change', function() {
 // ===== 日报填写 =====
 let entryDate = todayStr();
 const entryInput = document.getElementById('entryDate');
+let currentEntryRecords = [];
+let entryLoadSeq = 0;
+let entrySaving = false;
+const entryTemplates = {
+  daily: { name: '日报', start: '08:30', end: '08:45' },
+  weekly: { name: '周报', start: '10:00', end: '11:00' },
+  meeting: { name: '周例会', start: '11:00', end: '12:00' }
+};
+
+document.getElementById('inputTemplate').addEventListener('change', function() {
+  if (eid || entrySaving) return;
+  const template = entryTemplates[this.value];
+  if (!template) return;
+  document.getElementById('inputProject').value = '公司内部';
+  ['inputCategory', 'inputSummary', 'inputContent'].forEach(function(id) {
+    document.getElementById(id).value = template.name;
+  });
+  document.getElementById('inputStart').value = template.start;
+  document.getElementById('inputEnd').value = template.end;
+  document.getElementById('inputStatus').value = '已完成';
+  document.getElementById('inputNote').value = '';
+  document.getElementById('inputTask').value = '';
+  setProgressSlider(document.getElementById('inputTaskProgress'), 0, true);
+  ['inputProject', 'inputCategory', 'inputSummary', 'inputContent', 'inputEnd'].forEach(function(id) {
+    markFieldInvalid(id, false);
+  });
+  this.value = '';
+  setFeedback('entryFormStatus', '', '');
+  updateHoursDisplay();
+});
+
+function setEntrySaving(saving) {
+  entrySaving = saving;
+  ['entryDate', 'entryPrevDay', 'entryNextDay', 'entryToday', 'btnModifyRecord', 'btnCancelEdit'].forEach(function(id) {
+    document.getElementById(id).disabled = saving;
+  });
+  document.getElementById('btnAddRecord').disabled = saving || !!eid;
+  document.getElementById('inputTemplate').disabled = saving || !!eid;
+}
+
+function fillNextEntryTime(records) {
+  const latestEnd = records.reduce(function(latest, record) {
+    const minutes = timeToMinutes(record.endTime);
+    return minutes === null ? latest : Math.max(latest, minutes);
+  }, -1);
+  if (latestEnd < 0) return '当日没有可用的结束时间，未更新起止时间';
+  const formatTime = minutes => String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+  document.getElementById('inputStart').value = formatTime(latestEnd);
+  document.getElementById('inputEnd').value = latestEnd + 30 < 24 * 60 ? formatTime(latestEnd + 30) : '';
+  updateHoursDisplay();
+  return latestEnd + 30 < 24 * 60 ? '' : '下一条记录的结束时间将达到次日，请调整日期或起止时间';
+}
+
+async function finishEntrySave(record, message) {
+  if (entryInput.value !== record.date) return;
+  cancelEdit();
+  const [records] = await Promise.all([loadEntryRecords(), loadProjects(), loadCategories(), loadTasks(true)]);
+  if (entryInput.value !== record.date) return;
+  // A failed or superseded reload must not use the previous day's cached list.
+  const warning = records ? fillNextEntryTime(records) : '当日记录重新读取失败，未更新起止时间，请刷新后重试';
+  setFeedback('entryFormStatus', message + (warning ? '，但' + warning : ''), warning ? 'warning' : 'success');
+  notify(message, 'success');
+}
+
+document.getElementById('entryRecordList').addEventListener('click', function(event) {
+  var button = event.target.closest('[data-entry-action]');
+  var body = event.target.closest('.record-body');
+  var item = (button || body) && (button || body).closest('.record-item');
+  if (!item) return;
+  if (!button || button.dataset.entryAction === 'edit') populateEdit(item.dataset.id);
+  if (button && button.dataset.entryAction === 'delete') deleteRecord(item.dataset.id);
+});
 entryInput.value = entryDate;
 
 document.getElementById('entryPrevDay').addEventListener('click', () => {
@@ -420,15 +529,38 @@ document.getElementById('entryToday').addEventListener('click', () => {
 });
 entryInput.addEventListener('change', () => { entryDate = entryInput.value; loadEntryRecords(); });
 
+function entryDateLabel(value) {
+  const parts = String(value || '').split('-');
+  if (parts.length !== 3) return value || '';
+  return Number(parts[1]) + '月' + Number(parts[2]) + '日';
+}
+
+function updateEntrySummary(records) {
+  const totalHours = records.reduce(function(total, record) {
+    const hours = Number(record.hours);
+    return total + (Number.isFinite(hours) ? hours : calcHours(record.startTime, record.endTime));
+  }, 0);
+  const hoursText = totalHours.toFixed(2) + ' h';
+  document.getElementById('entryDayHours').textContent = hoursText;
+  document.getElementById('entryTimelineHours').textContent = hoursText;
+  document.getElementById('entryTimelineDate').textContent = entryDateLabel(entryDate);
+}
+
 async function loadEntryRecords() {
+  const seq = ++entryLoadSeq;
+  const date = entryDate;
+  const list = document.getElementById('entryRecordList');
+  list.setAttribute('aria-busy', 'true');
   try {
-    const d = await api('/api/records?date=' + entryDate);
-    const list = document.getElementById('entryRecordList');
+    const d = await api('/api/records?date=' + date);
+    if (seq !== entryLoadSeq || date !== entryDate) return null;
+    currentEntryRecords = d.records || [];
+    updateEntrySummary(d.records);
     document.getElementById('entryCount').textContent = d.records.length + ' 条记录';
     if (d.records.length === 0) {
       document.getElementById('summaryList').innerHTML = '';
-      list.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>暂无记录，在上方添加吧</p></div>';
-      return;
+      list.innerHTML = '<div class="empty-state"><strong>今天还没有记录</strong><p>完成左侧第一条工作记录后，时间轴会在这里出现。</p></div>';
+      return d.records;
     }
     // Populate summary datalist with today's unique summaries
     document.getElementById('summaryList').innerHTML = [...new Set(d.records.map(r => r.summary).filter(Boolean))].map(s => '<option value="' + escapeHtml(s) + '">').join('');
@@ -439,86 +571,107 @@ async function loadEntryRecords() {
     });
     list.classList.add('timeline-list');
     list.innerHTML = layoutTimeline(records).map(buildTimelineItem).join('');
-  } catch(e) { console.log(e); }
+    return d.records;
+  } catch(e) {
+    if (seq !== entryLoadSeq || date !== entryDate) return null;
+    list.innerHTML = '<div class="empty-state is-error"><strong>记录加载失败</strong><p>' + escapeHtml(errorMessage(e, '请检查本地服务后重试')) + '</p><button class="btn btn-secondary" type="button" onclick="loadEntryRecords()">重新加载</button></div>';
+    return null;
+  } finally {
+    if (seq === entryLoadSeq) list.setAttribute('aria-busy', 'false');
+  }
 }
 
-document.getElementById('btnAddRecord').addEventListener('click', async () => {
-  const start = document.getElementById('inputStart').value;
-  const end = document.getElementById('inputEnd').value;
-  const project = document.getElementById('inputProject').value.trim();
-  const category = document.getElementById('inputCategory').value.trim();
-  const content = document.getElementById('inputContent').value.trim();
-  const status = document.getElementById('inputStatus').value;
-  const note = document.getElementById('inputNote').value.trim();
-  const summary = document.getElementById('inputSummary').value.trim();
+function readEntryForm() {
   const task = selectedTask();
-  const taskProgress = task ? getProgressSliderValue('inputTaskProgress') : 0;
+  return {
+    date: entryInput.value,
+    startTime: document.getElementById('inputStart').value,
+    endTime: document.getElementById('inputEnd').value,
+    project: document.getElementById('inputProject').value.trim(),
+    category: document.getElementById('inputCategory').value.trim(),
+    content: document.getElementById('inputContent').value.trim(),
+    status: document.getElementById('inputStatus').value,
+    note: document.getElementById('inputNote').value.trim(),
+    summary: document.getElementById('inputSummary').value.trim(),
+    taskId: task ? task.id : '',
+    taskTitle: task ? task.title : '',
+    taskProgress: task ? getProgressSliderValue('inputTaskProgress') : 0
+  };
+}
 
-  if (!project) { alert('Please enter project'); return; }
-  if (!category) { alert('Please enter category'); return; }
-  if (!content) { alert('Please enter content'); return; }
-  if (calcHours(start, end) <= 0) { alert('Please check time'); return; }
-  if (!summary) { alert('请输入相关模块'); return; }
+function validateEntryForm(record) {
+  const required = [
+    ['inputProject', record.project, '请填写工作项目'],
+    ['inputCategory', record.category, '请填写工作分类'],
+    ['inputSummary', record.summary, '请填写相关模块'],
+    ['inputContent', record.content, '请填写工作内容']
+  ];
+  required.forEach(function(item) { markFieldInvalid(item[0], false); });
+  markFieldInvalid('inputEnd', false);
+  for (const item of required) {
+    if (!item[1]) {
+      markFieldInvalid(item[0], true);
+      setFeedback('entryFormStatus', item[2], 'error');
+      document.getElementById(item[0]).focus();
+      return false;
+    }
+  }
+  if (calcHours(record.startTime, record.endTime) <= 0) {
+    markFieldInvalid('inputEnd', true);
+    setFeedback('entryFormStatus', '结束时间需要晚于开始时间', 'error');
+    document.getElementById('inputEnd').focus();
+    return false;
+  }
+  setFeedback('entryFormStatus', '', '');
+  return true;
+}
+
+document.getElementById('btnAddRecord').addEventListener('click', async function() {
+  if (entrySaving || eid) return;
+  const record = readEntryForm();
+  if (!validateEntryForm(record)) return;
+  const button = document.getElementById('btnAddRecord');
+  setButtonBusy(button, true, '正在添加...');
+  setEntrySaving(true);
 
   try {
-    await api('/api/records', { method:'POST', body: JSON.stringify({
-      date: entryInput.value, startTime: start, endTime: end,
-      project, category, content, status, note, summary,
-      taskId: task ? task.id : '',
-      taskTitle: task ? task.title : '',
-      taskProgress
-    })});
-    document.getElementById('inputContent').value = '';
-    document.getElementById('inputSummary').value = '';
-    document.getElementById('inputNote').value = '';
-    document.getElementById('inputTask').value = '';
-    setProgressSlider(document.getElementById('inputTaskProgress'), 0, true);
-    await loadEntryRecords();
-    await loadProjects();
-    await loadCategories();
-    await loadTasks();
-  } catch(e) { alert('Add failed'); }
+    await api('/api/records', { method:'POST', body: JSON.stringify(record) });
+    await finishEntrySave(record, '记录已添加');
+  } catch(e) {
+    setFeedback('entryFormStatus', '添加失败：' + errorMessage(e, '请稍后重试'), 'error');
+  } finally {
+    setButtonBusy(button, false);
+    setEntrySaving(false);
+  }
 });
 
 async function deleteRecord(id) {
-  if (!confirm('Confirm delete?')) return;
+  if (!confirm('确认删除这条工作记录？')) return;
   try {
     await api('/api/records', { method:'DELETE', body: JSON.stringify({ id, date: entryDate }) });
+    if (eid === id) cancelEdit();
     await loadEntryRecords();
-  } catch(e) { alert('Delete failed'); }
-}
-
-function editRecord(id) {
-  const el = document.querySelector('.record-item[data-id="' + id + '"]');
-  if (!el) return;
-  const timeTxt = el.querySelector('.record-time').textContent;
-  const parts = timeTxt.split(' - ');
-  if (parts.length === 2) {
-    document.getElementById('inputStart').value = parts[0].trim();
-    document.getElementById('inputEnd').value = parts[1].trim();
+    notify('记录已删除', 'success');
+  } catch(e) {
+    notify('删除失败：' + errorMessage(e, '请稍后重试'), 'error');
   }
-  const projectEl = el.querySelector('.record-project');
-  const categoryEl = el.querySelector('.record-category');
-  document.getElementById('inputProject').value = projectEl ? projectEl.textContent : '';
-  document.getElementById('inputCategory').value = categoryEl ? categoryEl.textContent : '';
-  document.getElementById('inputContent').value = el.querySelector('.record-content').textContent;
-  const hEl = el.querySelector('.record-hours');
-  if (hEl) {
-    const h = parseFloat(hEl.textContent);
-    if (!isNaN(h)) { /* keep time for reference */ }
-  }
-  updateHoursDisplay();
-  deleteRecord(id);
-  document.querySelector('.card-header .card-title').scrollIntoView({ behavior:'smooth' });
 }
 
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey||e.metaKey) && e.key === 'Enter') document.getElementById('btnAddRecord').click();
 });
 
+['inputProject','inputCategory','inputSummary','inputContent','inputEnd'].forEach(function(id) {
+  document.getElementById(id).addEventListener('input', function() {
+    markFieldInvalid(id, false);
+    if (document.getElementById('entryFormStatus').classList.contains('is-error')) setFeedback('entryFormStatus', '', '');
+  });
+});
+
 // ===== 日报统计 =====
 let dailyDate = todayStr();
 const dailyInput = document.getElementById('dailyDate');
+let dailyRenderSeq = 0;
 dailyInput.value = dailyDate;
 
 document.getElementById('dailyPrevDay').addEventListener('click', () => {
@@ -538,11 +691,14 @@ document.getElementById('dailyToday').addEventListener('click', () => {
 dailyInput.addEventListener('change', () => { dailyDate = dailyInput.value; renderDailySummary(); });
 
 async function renderDailySummary(slideDir) {
+  const seq = ++dailyRenderSeq;
+  const c = document.getElementById('dailySummary');
+  c.setAttribute('aria-busy', 'true');
   try {
     const d = await api('/api/daily-summary?date=' + dailyDate);
-    const c = document.getElementById('dailySummary');
+    if (seq !== dailyRenderSeq) return;
     if (!d.summary || d.summary.length === 0) {
-      c.innerHTML = '<div class="empty-state" style="animation:fadeInUp 0.4s ease"><div class="icon">??</div><p>该日期暂无工作记录/p></div>';
+      c.innerHTML = '<div class="empty-state"><strong>该日期暂无工作记录</strong><p>切换日期，或先在日报填写页添加记录。</p></div>';
       return;
     }
     const dateLabel = new Date(dailyDate).toLocaleDateString('zh-CN', { year:'numeric', month:'long', day:'numeric', weekday:'long' });
@@ -584,9 +740,9 @@ async function renderDailySummary(slideDir) {
       }).filter(Boolean);
     }
 
-    d.summary.forEach((s, i) => {
+    d.summary.forEach((s) => {
       const items = s.items || [];
-      html += '<section class="daily-category" style="animation-delay:' + (i * 0.04) + 's">' +
+      html += '<section class="daily-category">' +
         '<div class="daily-category-header">' +
           '<div class="daily-category-meta">' +
             '<span class="daily-category-title">' + escapeHtml(s.category) + '</span>' +
@@ -595,7 +751,7 @@ async function renderDailySummary(slideDir) {
           '<div class="daily-category-hours">' + s.totalHours + ' h</div>' +
         '</div>' +
         '<div class="daily-work-list">';
-      html += items.map(function(item, idx) {
+      html += items.map(function(item) {
         var obj = parseItem(item);
         var lines = contentLines(obj.content);
         var contentHtml = lines.length ? lines.map(function(line) {
@@ -603,7 +759,7 @@ async function renderDailySummary(slideDir) {
         }).join('') : '<div class="daily-work-content-line">（无工作内容）</div>';
         var taskHtml = obj.taskTitle ? '<div class="daily-work-content-line">关联任务：' + escapeHtml(obj.taskTitle) + '（完成度 ' + (obj.taskProgress || 0) + '%）</div>' : '';
         var statusClass = obj.status === '已完成' ? ' is-done' : (obj.status ? ' is-active' : '');
-        return '<article class="daily-work-item" style="animation-delay:' + ((i * 0.04) + (idx * 0.03)) + 's">' +
+        return '<article class="daily-work-item">' +
           '<div class="daily-work-time">' +
             '<div class="daily-work-range">' + escapeHtml(obj.timeStr || '未填时间') + '</div>' +
             '<div class="daily-work-hours">' + itemHours(obj) + 'h</div>' +
@@ -622,26 +778,23 @@ async function renderDailySummary(slideDir) {
     });
     html += '</div>';
 
+    c.innerHTML = html;
     if (slideDir) {
-      const exitClass = slideDir === 'left' ? 'slide-exit-left' : 'slide-exit-right';
-      const enterClass = slideDir === 'left' ? 'slide-enter-right' : 'slide-enter-left';
-      c.style.animation = 'none';
-      c.classList.add(exitClass);
-      setTimeout(() => {
-        c.classList.remove(exitClass);
-        c.innerHTML = html;
-        c.classList.add(enterClass);
-        setTimeout(() => c.classList.remove(enterClass), 350);
-      }, 200);
-    } else {
-      c.innerHTML = html;
+      c.classList.remove('stats-refresh');
+      requestAnimationFrame(function() { c.classList.add('stats-refresh'); });
     }
-  } catch(e) { console.log(e); }
+  } catch(e) {
+    if (seq !== dailyRenderSeq) return;
+    c.innerHTML = '<div class="empty-state is-error"><strong>日报统计加载失败</strong><p>' + escapeHtml(errorMessage(e, '请稍后重试')) + '</p><button class="btn btn-secondary" type="button" onclick="renderDailySummary()">重新加载</button></div>';
+  } finally {
+    if (seq === dailyRenderSeq) c.setAttribute('aria-busy', 'false');
+  }
 }
 
 // ===== 周报统计 =====
 let weeklyMonday = getWeekMonday(new Date());
 weeklyMonday.setDate(weeklyMonday.getDate() - 7);
+let weeklyRenderSeq = 0;
 
 document.getElementById('weeklyThisWeek').addEventListener('click', () => {
   weeklyMonday = getWeekMonday(new Date());
@@ -662,26 +815,29 @@ document.getElementById('weeklyNext').addEventListener('click', () => {
 });
 
 async function renderWeeklySummary(slideDir) {
+  const seq = ++weeklyRenderSeq;
   const start = formatDate(weeklyMonday);
   const end = formatDate(getWeekEnd(weeklyMonday));
   document.getElementById('weekLabel').textContent = weekLabel(weeklyMonday);
+  const c = document.getElementById('weeklySummary');
+  c.setAttribute('aria-busy', 'true');
 
   try {
     const d = await api('/api/weekly-summary?start=' + start + '&end=' + end);
-    const c = document.getElementById('weeklySummary');
+    if (seq !== weeklyRenderSeq) return;
     if (!d.report || d.report.length === 0) {
-      c.innerHTML = '<div class="empty-state" style="animation:fadeInUp 0.4s ease"><div class="icon">??</div><p>该周暂无工作记录</p></div>';
+      c.innerHTML = '<div class="empty-state"><strong>该周暂无工作记录</strong><p>切换周次查看其他时间范围。</p></div>';
       return;
     }
     let html = '<div class="summary-bar">' +
       '<div class="summary-item"><div class="value">' + d.grandTotal + '</div><div class="label">周总用时(h)</div></div>' +
       '<div class="summary-item"><div class="value">' + d.report.length + '</div><div class="label">工作分类数</div></div>' +
       '</div>';
-    html += '<div style="overflow-x:auto"><table class="stats-table"><thead><tr><th>工作分类</th>';
+    html += '<div class="table-scroll"><table class="stats-table"><thead><tr><th>工作分类</th>';
     d.dayLabels.forEach(l => { html += '<th class="num">' + l + '</th>'; });
     html += '<th class="num">总计(h)</th><th>进展</th></tr></thead><tbody>';
-    d.report.forEach((r, i) => {
-      html += '<tr style="animation:fadeInUp 0.3s ease both;animation-delay:' + (i * 0.04) + 's"><td><strong>' + escapeHtml(r.category) + '</strong></td>';
+    d.report.forEach((r) => {
+      html += '<tr><td><strong>' + escapeHtml(r.category) + '</strong></td>';
       r.dayHours.forEach(h => { html += '<td class="num">' + (h > 0 ? h : '-') + '</td>'; });
       html += '<td class="num" style="font-weight:700;color:var(--accent)">' + r.totalHours + '</td>';
       html += '<td>' + r.statuses.map(st => '<span class="record-status ' + statusClass(st) + '">' + escapeHtml(st) + '</span> ').join('') + '</td></tr>';
@@ -691,33 +847,32 @@ async function renderWeeklySummary(slideDir) {
     html += '<td class="num"><strong>' + d.grandTotal + '</strong></td><td></td></tr>';
     html += '</tbody></table></div>';
 
+    c.innerHTML = html;
     if (slideDir) {
-      const exitClass = slideDir === 'left' ? 'slide-exit-left' : 'slide-exit-right';
-      const enterClass = slideDir === 'left' ? 'slide-enter-right' : 'slide-enter-left';
-      c.classList.add(exitClass);
-      setTimeout(() => {
-        c.classList.remove(exitClass);
-        c.innerHTML = html;
-        c.classList.add(enterClass);
-        setTimeout(() => c.classList.remove(enterClass), 350);
-      }, 200);
-    } else {
-      c.innerHTML = html;
+      c.classList.remove('stats-refresh');
+      requestAnimationFrame(function() { c.classList.add('stats-refresh'); });
     }
-  } catch(e) { console.log(e); }
+  } catch(e) {
+    if (seq !== weeklyRenderSeq) return;
+    c.innerHTML = '<div class="empty-state is-error"><strong>周报统计加载失败</strong><p>' + escapeHtml(errorMessage(e, '请稍后重试')) + '</p><button class="btn btn-secondary" type="button" onclick="renderWeeklySummary()">重新加载</button></div>';
+  } finally {
+    if (seq === weeklyRenderSeq) c.setAttribute('aria-busy', 'false');
+  }
 }
 
 // ===== 初始化周=====
-loadEntryRecords();
-loadProjects();
-loadCategories();
-loadTasks();
+Promise.all([loadEntryRecords(), loadProjects(), loadCategories(), loadTasks()]);
 initProgressSlider('inputTaskProgress');
 initProgressSlider('taskProgress');
 
 document.getElementById('btnSaveTask').addEventListener('click', async function() {
   var title = document.getElementById('taskTitle').value.trim();
-  if (!title) { alert('请输入任务标题'); return; }
+  markFieldInvalid('taskTitle', !title);
+  if (!title) {
+    setFeedback('taskFormStatus', '请填写任务标题', 'error');
+    document.getElementById('taskTitle').focus();
+    return;
+  }
   var body = {
     id: editingTaskId,
     title: title,
@@ -727,9 +882,20 @@ document.getElementById('btnSaveTask').addEventListener('click', async function(
     priority: document.getElementById('taskPriority').value,
     progress: getProgressSliderValue('taskProgress')
   };
-  await api('/api/tasks', { method: editingTaskId ? 'PUT' : 'POST', body: JSON.stringify(body) });
-  cancelTaskEdit();
-  await loadTasks();
+  var button = document.getElementById('btnSaveTask');
+  var wasEditing = !!editingTaskId;
+  setButtonBusy(button, true, wasEditing ? '正在保存...' : '正在创建...');
+  try {
+    await api('/api/tasks', { method: editingTaskId ? 'PUT' : 'POST', body: JSON.stringify(body) });
+    cancelTaskEdit();
+    await loadTasks(true);
+    setFeedback('taskFormStatus', wasEditing ? '任务已更新' : '任务已创建', 'success');
+    notify(wasEditing ? '任务已更新' : '任务已创建', 'success');
+  } catch(e) {
+    setFeedback('taskFormStatus', '保存失败：' + errorMessage(e, '请稍后重试'), 'error');
+  } finally {
+    setButtonBusy(button, false);
+  }
 });
 
 document.getElementById('btnCancelTaskEdit').addEventListener('click', cancelTaskEdit);
@@ -744,6 +910,10 @@ function cancelTaskEdit() {
   document.getElementById('taskPriority').value = 'normal';
   setProgressSlider(document.getElementById('taskProgress'), 0, true);
   document.getElementById('btnCancelTaskEdit').style.display = 'none';
+  markFieldInvalid('taskTitle', false);
+  var card = document.getElementById('taskFormTitle').closest('.card');
+  if (card) card.classList.remove('is-editing');
+  if (document.getElementById('taskFormStatus').classList.contains('is-error')) setFeedback('taskFormStatus', '', '');
 }
 
 function editTask(id) {
@@ -758,27 +928,38 @@ function editTask(id) {
   document.getElementById('taskPriority').value = task.priority || 'normal';
   setProgressSlider(document.getElementById('taskProgress'), task.progress || 0, true);
   document.getElementById('btnCancelTaskEdit').style.display = '';
+  var card = document.getElementById('taskFormTitle').closest('.card');
+  if (card) card.classList.add('is-editing');
+  setFeedback('taskFormStatus', '正在修改现有任务', 'info');
   document.getElementById('taskFormTitle').scrollIntoView({ behavior:'smooth' });
 }
 
 async function deleteTask(id) {
   if (!confirm('确认删除该任务？')) return;
-  await api('/api/tasks', { method:'DELETE', body: JSON.stringify({ id: id }) });
-  await loadTasks();
+  try {
+    await api('/api/tasks', { method:'DELETE', body: JSON.stringify({ id: id }) });
+    await loadTasks(true);
+    notify('任务已删除', 'success');
+  } catch(e) {
+    notify('任务删除失败：' + errorMessage(e, '请稍后重试'), 'error');
+  }
 }
 
 // Edit mode
 var eid=null;
-var eel=null;
 editRecord=function(id){populateEdit(id);};
 
-async function populateEdit(id){
+function setEntryEditingState(active) {
+var editor=document.querySelector('#view-entry .entry-editor-card');
+if(editor)editor.classList.toggle('is-editing',active);
+}
+
+function populateEdit(id){
+if(entrySaving)return;
 var el=document.querySelector('.record-item[data-id='+String.fromCharCode(34)+id+String.fromCharCode(34)+']');
 if(!el)return;
-try{
-var d=await api('/api/records?date='+entryDate);
-var rec=d.records.find(function(r){return r.id===id;});
-if(rec){
+var rec=currentEntryRecords.find(function(r){return String(r.id)===String(id);});
+if(!rec){notify('未找到这条记录，请刷新后重试','error');return;}
 document.getElementById('inputStart').value=rec.startTime||'';
 document.getElementById('inputEnd').value=rec.endTime||'';
 document.getElementById('inputProject').value=rec.project||'';
@@ -787,7 +968,6 @@ document.getElementById('inputContent').value=rec.content||'';
 document.getElementById('inputSummary').value=rec.summary||'';
 document.getElementById('inputStatus').value=rec.status||'已完成';
 document.getElementById('inputNote').value=rec.note||'';
-await loadTasks();
 if(rec.taskId){
 var sel=document.getElementById('inputTask');
 if(!tasks.some(function(t){return t.id===rec.taskId;})){
@@ -796,52 +976,56 @@ sel.innerHTML += '<option value="'+escapeHtml(rec.taskId)+'">'+escapeHtml(rec.ta
 sel.value=rec.taskId;
 }
 setProgressSlider(document.getElementById('inputTaskProgress'), rec.taskProgress||0, true);
-}
-}catch(e){console.log(e);}
-updateHoursDisplay();eid=id;eel=el;
+updateHoursDisplay();eid=id;
+document.getElementById('inputTemplate').value='';
+document.getElementById('inputTemplate').disabled=true;
 document.getElementById('btnAddRecord').disabled=true;
 document.getElementById('btnModifyRecord').style.display='';
 document.getElementById('btnCancelEdit').style.display='';
-document.querySelector('.card-header').scrollIntoView({behavior:'smooth'});
+setEntryEditingState(true);
+setFeedback('entryFormStatus','正在修改现有记录','info');
+document.querySelector('#view-entry .entry-surface-header').scrollIntoView({behavior:'smooth'});
 }
 function cancelEdit(){
-eid=null;eel=null;
+eid=null;
 document.getElementById('inputContent').value='';
 document.getElementById('inputProject').value='';
+document.getElementById('inputCategory').value='';
+document.getElementById('inputSummary').value='';
 document.getElementById('inputNote').value='';
 document.getElementById('inputTask').value='';
 setProgressSlider(document.getElementById('inputTaskProgress'), 0, true);
-document.getElementById('btnAddRecord').disabled=false;
+document.getElementById('btnAddRecord').disabled=entrySaving;
+document.getElementById('inputTemplate').value='';
+document.getElementById('inputTemplate').disabled=entrySaving;
 document.getElementById('btnModifyRecord').style.display='none';
 document.getElementById('btnCancelEdit').style.display='none';
+setEntryEditingState(false);
+['inputProject','inputCategory','inputSummary','inputContent','inputEnd'].forEach(function(id){markFieldInvalid(id,false);});
+if(document.getElementById('entryFormStatus').classList.contains('is-error')||document.getElementById('entryFormStatus').classList.contains('is-info'))setFeedback('entryFormStatus','','');
 }
 
-function updateRecord(){
-if(!eid)return;
-var st=document.getElementById('inputStart').value;
-var et=document.getElementById('inputEnd').value;
-var project=document.getElementById('inputProject').value.trim();
-var cat=document.getElementById('inputCategory').value.trim();
-var ct=document.getElementById('inputContent').value.trim();
-var sts=document.getElementById('inputStatus').value;
-var nt=document.getElementById('inputNote').value.trim();
-var sum=document.getElementById('inputSummary').value.trim();
-var task=selectedTask();
-var taskProgress=task?getProgressSliderValue('inputTaskProgress'):0;
-if(!project){alert('Please enter project');return}
-if(!cat){alert('Please enter category');return}
-if(!ct){alert('input ct');return}
-if(!sum){alert('请输入相关模块');return}
-api('/api/records',{method:'PUT',body:JSON.stringify({id:eid,date:entryDate,startTime:st,endTime:et,project:project,category:cat,content:ct,status:sts,note:nt,summary:sum,taskId:task?task.id:'',taskTitle:task?task.title:'',taskProgress:taskProgress})}).then(function(){cancelEdit();loadEntryRecords();loadProjects();loadCategories();loadTasks();});
+async function updateRecord(){
+if(!eid||entrySaving)return;
+var record=readEntryForm();
+record.id=eid;
+if(!validateEntryForm(record))return;
+var button=document.getElementById('btnModifyRecord');
+setButtonBusy(button,true,'正在保存...');
+setEntrySaving(true);
+try{
+await api('/api/records',{method:'PUT',body:JSON.stringify(record)});
+await finishEntrySave(record,'记录已更新');
+}catch(e){
+setFeedback('entryFormStatus','保存失败：'+errorMessage(e,'请稍后重试'),'error');
+}finally{
+setButtonBusy(button,false);
+setEntrySaving(false);
+}
 }
 
 document.getElementById('btnModifyRecord').addEventListener('click',updateRecord);
 document.getElementById('btnCancelEdit').addEventListener('click',cancelEdit);
-document.getElementById('entryRecordList').addEventListener('click',function(e){
-if(e.target.closest('button'))return;
-var b=e.target.closest('.record-body');
-if(b){var item=b.closest('.record-item');if(item&&item.dataset.id)populateEdit(item.dataset.id);}
-});
 
 // Text report
 var textMonday=getWeekMonday(new Date());textMonday.setDate(textMonday.getDate()-7);
@@ -852,19 +1036,18 @@ document.getElementById('textNext').addEventListener('click',function(){textMond
 async function renderTextReport(){
 var start=formatDate(textMonday);var end=formatDate(getWeekEnd(textMonday));
 document.getElementById('textLabel').textContent=weekLabel(textMonday);
-try{var d=await api('/api/weekly-text?start='+start+'&end='+end);document.getElementById('textContent').value=d.text||'No records';}catch(e){document.getElementById('textContent').value='Load failed';}
+var content=document.getElementById('textContent');content.setAttribute('aria-busy','true');
+try{var d=await api('/api/weekly-text?start='+start+'&end='+end);content.value=d.text||'该周暂无记录';}catch(e){content.value='文字周报加载失败：'+errorMessage(e,'请稍后重试');}finally{content.setAttribute('aria-busy','false');}
 }
-document.getElementById('btnCopyText').addEventListener('click',function(){var ta=document.getElementById('textContent');ta.select();ta.setSelectionRange(0,99999);navigator.clipboard.writeText(ta.value);var btn=this;btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy';},2000);});
+document.getElementById('btnCopyText').addEventListener('click',async function(){var ta=document.getElementById('textContent');try{await navigator.clipboard.writeText(ta.value);notify('文字周报已复制','success');}catch(e){ta.removeAttribute('readonly');ta.select();ta.setSelectionRange(0,99999);document.execCommand('copy');ta.setAttribute('readonly','');notify('文字周报已复制','success');}});
+
+document.getElementById('taskTitle').addEventListener('input',function(){markFieldInvalid('taskTitle',false);if(document.getElementById('taskFormStatus').classList.contains('is-error'))setFeedback('taskFormStatus','','');});
 
  // ===== splash overlay =====
  document.getElementById('splashConfirm').addEventListener('click', function() {
    var overlay = document.getElementById("splashOverlay");
-   // slide up & fade out
-   overlay.style.transition = 'transform 0.5s ease, opacity 0.5s ease';
-   overlay.style.transform = 'translateY(-100vh)';
-   overlay.style.opacity = '0';
-   // remove from DOM flow after transition
+   overlay.classList.add('hidden');
    setTimeout(function() {
      overlay.style.display = 'none';
-   }, 600);
+   }, 200);
  });
